@@ -118,7 +118,7 @@ export function renderSkullKingGridHtml(players, grid, roundBets = {}, rounds = 
             <th class="p-2 text-center border-l border-wood bg-wood/90">Bets début</th>
             ${players.map(p => `
               <th class="p-2 text-center border-l border-wood" colspan="2">
-                <span class="font-extrabold">${escapeAttr(p.emoji \vert{}\vert{} "☠️")} ${escapeAttr(p.name)}</span>
+                <span class="font-extrabold">${escapeAttr(p.emoji || "☠️")} ${escapeAttr(p.name)}</span>
               </th>
             `).join("")}
           </tr>
