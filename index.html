@@ -268,18 +268,19 @@
                 <!-- Mode Skull King dynamique -->
                 <div id="skull-king-panel" class="hidden space-y-5 pt-3 border-t border-wood">
                     <div class="flex flex-wrap items-center justify-between gap-3">
-                        <div class="flex items-center gap-2 flex-wrap">
+                        <div class="flex items-center gap-2">
                             <span class="px-3 py-1 rounded-full bg-teal-soft text-teal-dark text-xs font-extrabold">☠️ Mode Skull King</span>
                             <span id="sk-live-leader" class="text-xs font-bold text-coral"></span>
                         </div>
-                        <button type="button" onclick="resetSkullKingGrid()" class="px-3.5 py-2 rounded-xl bg-wood/70 text-ink text-xs font-bold hover:bg-wood transition">
-                            Reset grille
-                        </button>
+                        <div class="flex items-center gap-2">
+                            <button type="button" onclick="fillSkullKingSample()" class="px-3.5 py-2 rounded-xl bg-teal text-white text-xs font-bold hover:bg-teal-light transition">
+                                Exemple
+                            </button>
+                            <button type="button" onclick="resetSkullKingGrid()" class="px-3.5 py-2 rounded-xl bg-wood/70 text-ink text-xs font-bold hover:bg-wood transition">
+                                Reset grille
+                            </button>
+                        </div>
                     </div>
-
-                    <p class="text-xs text-ink/60">
-                        Colonne <strong>Bets début</strong> : indique le total de bets annoncés en début de manche (laisser vide pour calculer automatiquement la somme des paris joueurs).
-                    </p>
 
                     <div id="sk-leaderboard" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
 
@@ -471,10 +472,10 @@
             SKULL_KING_ROUNDS,
             isSkullKingGame,
             createEmptySkullKingGrid,
-            createEmptyRoundBets,
             computeSkullKingTotals,
             renderSkullKingGridHtml,
-            updateSkullKingBadgesDom
+            updateSkullKingBadgesDom,
+            fillSkullKingDemoGrid
         } from "./skull-king.js";
 
         const AI_WORKER_URL = "https://scorefamille.leguenicapolline.workers.dev";
@@ -504,8 +505,7 @@
             selectedMatchPlayers: new Set(),
             activeTab: 'dashboard',
             loadedFlags: { players: false, games: false, matches: false },
-            skullKingGrid: {},
-            skullKingRoundBets: {}
+            skullKingGrid: {}
         };
 
         let winsChartInstance = null;
@@ -764,22 +764,18 @@
             return state.players.filter(p => state.selectedMatchPlayers.has(p.id));
         }
 
-        function ensureSkullKingState(players) {
+        function ensureSkullKingGrid(players) {
             if (!state.skullKingGrid || Object.keys(state.skullKingGrid).length === 0) {
                 state.skullKingGrid = createEmptySkullKingGrid(players, SKULL_KING_ROUNDS);
-            } else {
-                for (let r = 1; r <= SKULL_KING_ROUNDS; r++) {
-                    if (!state.skullKingGrid[r]) state.skullKingGrid[r] = {};
-                    for (const p of players) {
-                        if (!state.skullKingGrid[r][p.id]) {
-                            state.skullKingGrid[r][p.id] = { bid: "", tricks: "", bonus: "" };
-                        }
+                return;
+            }
+            for (let r = 1; r <= SKULL_KING_ROUNDS; r++) {
+                if (!state.skullKingGrid[r]) state.skullKingGrid[r] = {};
+                for (const p of players) {
+                    if (!state.skullKingGrid[r][p.id]) {
+                        state.skullKingGrid[r][p.id] = { bid: "", tricks: "", bonus: "" };
                     }
                 }
-            }
-
-            if (!state.skullKingRoundBets || Object.keys(state.skullKingRoundBets).length === 0) {
-                state.skullKingRoundBets = createEmptyRoundBets(SKULL_KING_ROUNDS);
             }
         }
 
@@ -837,7 +833,7 @@
             if (isSkullKingGame(game) && selectedPlayers.length > 0) {
                 simpleSection.classList.add('hidden');
                 skPanel.classList.remove('hidden');
-                ensureSkullKingState(selectedPlayers);
+                ensureSkullKingGrid(selectedPlayers);
                 renderSkullKingSection(selectedPlayers, true);
             } else {
                 skPanel.classList.add('hidden');
@@ -867,16 +863,7 @@
 
             const gridContainer = document.getElementById('sk-grid-container');
             if (rebuildTable) {
-                gridContainer.innerHTML = renderSkullKingGridHtml(players, state.skullKingGrid, state.skullKingRoundBets, SKULL_KING_ROUNDS);
-
-                gridContainer.querySelectorAll('.sk-bet-inp').forEach(inp => {
-                    inp.addEventListener('input', (e) => {
-                        const r = Number(e.target.dataset.skBetRound);
-                        state.skullKingRoundBets[r] = e.target.value;
-                        updateSkullKingBadgesDom(gridContainer, getSelectedPlayersList(), state.skullKingGrid, state.skullKingRoundBets, SKULL_KING_ROUNDS);
-                    });
-                });
-
+                gridContainer.innerHTML = renderSkullKingGridHtml(players, state.skullKingGrid, SKULL_KING_ROUNDS);
                 gridContainer.querySelectorAll('.sk-cell-inp').forEach(inp => {
                     inp.addEventListener('input', (e) => {
                         const r = Number(e.target.dataset.skR);
@@ -889,7 +876,7 @@
                     });
                 });
             } else {
-                updateSkullKingBadgesDom(gridContainer, players, state.skullKingGrid, state.skullKingRoundBets, SKULL_KING_ROUNDS);
+                updateSkullKingBadgesDom(gridContainer, players, state.skullKingGrid, SKULL_KING_ROUNDS);
             }
 
             const labels = ['Départ', ...Array.from({ length: SKULL_KING_ROUNDS }, (_, i) => `M${i + 1}`)];
@@ -917,10 +904,16 @@
             }
         }
 
+        function fillSkullKingSample() {
+            const players = getSelectedPlayersList();
+            if (players.length === 0) return showToast('Sélectionnez au moins un joueur.', 'error');
+            state.skullKingGrid = fillSkullKingDemoGrid(players, SKULL_KING_ROUNDS);
+            renderSkullKingSection(players, true);
+        }
+
         function resetSkullKingGrid() {
             const players = getSelectedPlayersList();
             state.skullKingGrid = createEmptySkullKingGrid(players, SKULL_KING_ROUNDS);
-            state.skullKingRoundBets = createEmptyRoundBets(SKULL_KING_ROUNDS);
             renderSkullKingSection(players, true);
         }
 
@@ -977,13 +970,11 @@
 
             let scores = [];
             let roundsGrid = null;
-            let roundBets = null;
 
             if (isSkullKingGame(game)) {
                 const { totals } = computeSkullKingTotals(selectedPlayers, state.skullKingGrid, SKULL_KING_ROUNDS);
                 scores = selectedPlayers.map(p => ({ playerId: p.id, score: totals[p.id] ?? 0 }));
                 roundsGrid = state.skullKingGrid;
-                roundBets = state.skullKingRoundBets;
             } else {
                 scores = Array.from(document.querySelectorAll('.match-score-input')).map(inp => ({
                     playerId: inp.dataset.playerId,
@@ -1005,12 +996,10 @@
                     scores,
                     winnerId,
                     roundsGrid,
-                    roundBets,
                     createdAt: Date.now()
                 });
                 state.selectedMatchPlayers.clear();
                 state.skullKingGrid = {};
-                state.skullKingRoundBets = {};
                 showToast('Partie enregistrée !');
                 switchTab('dashboard');
             } catch (err) {
@@ -1204,7 +1193,7 @@
         Object.assign(window, {
             switchTab, openNewMatch, openQuickAddGame, onMatchGameChange,
             toggleMatchPlayer, updateMatchLiveWinner, saveMatch, deleteMatch,
-            resetSkullKingGrid,
+            fillSkullKingSample, resetSkullKingGrid,
             askAIForGameRules, saveGame, editGame, resetGameForm, deleteGame,
             savePlayer, editPlayer, resetPlayerForm, deletePlayer,
             selectEmoji, selectColor, closeConfirmModal
