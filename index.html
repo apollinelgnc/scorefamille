@@ -674,7 +674,7 @@ async function saveMatch() {
     }
 }
 
-        Object.assign(window, { switchTab, openNewMatch: () => switchTab('new-match'), onMatchGameChange, setMatchMode, addTeam, autoBalanceTeams, togglePlayerInTeam, updateTeamName, updateTeamScore, toggleMatchPlayer, resetSkullKingGrid, forceShowApp, askAIForGameRules, saveGame, deleteGame, savePlayer, deletePlayer, deleteMatch, selectEmoji, selectColor });
+        Object.assign(window, { switchTab, openNewMatch: () => switchTab('new-match'), onMatchGameChange,saveMatch, setMatchMode, addTeam, autoBalanceTeams, togglePlayerInTeam, updateTeamName, updateTeamScore, toggleMatchPlayer, resetSkullKingGrid, forceShowApp, askAIForGameRules, saveGame, deleteGame, savePlayer, deletePlayer, deleteMatch, selectEmoji, selectColor });
 
         renderPickers();
         switchTab('dashboard');
