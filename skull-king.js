@@ -15,6 +15,14 @@ export function createEmptySkullKingGrid(players, rounds = SKULL_KING_ROUNDS) {
   return grid;
 }
 
+export function createEmptyRoundBets(rounds = SKULL_KING_ROUNDS) {
+  const bets = {};
+  for (let r = 1; r <= rounds; r++) {
+    bets[r] = "";
+  }
+  return bets;
+}
+
 export function computeSkullKingRound(round, cell = {}) {
   const hasBid = cell.bid !== "" && cell.bid !== null && cell.bid !== undefined;
   const hasTricks = cell.tricks !== "" && cell.tricks !== null && cell.tricks !== undefined;
@@ -78,13 +86,38 @@ function escapeAttr(str = "") {
     .replace(/>/g, "&gt;");
 }
 
-export function renderSkullKingGridHtml(players, grid, rounds = SKULL_KING_ROUNDS) {
+function getBetBalanceMeta(round, players, grid, roundBets = {}) {
+  const manualBet = roundBets?.[round] ?? "";
+  const sumPlayerBids = players.reduce((sum, p) => {
+    const val = grid?.[round]?.[p.id]?.bid;
+    return val === "" || val === null || val === undefined ? sum : sum + (Number(val) || 0);
+  }, 0);
+  const hasAnyBet = manualBet !== "" || players.some(p => {
+    const val = grid?.[round]?.[p.id]?.bid;
+    return val !== "" && val !== null && val !== undefined;
+  });
+  const totalBets = manualBet !== "" ? (Number(manualBet) || 0) : sumPlayerBids;
+
+  if (!hasAnyBet) {
+    return { text: `0/${round}`, cls: "bg-cream text-ink/50" };
+  }
+  if (totalBets === round) {
+    return { text: `=${round}`, cls: "bg-emerald-100 text-emerald-800" };
+  }
+  return {
+    text: `${totalBets}/${round}`,
+    cls: totalBets < round ? "bg-amber-100 text-amber-800" : "bg-rose-100 text-rose-800"
+  };
+}
+
+export function renderSkullKingGridHtml(players, grid, roundBets = {}, rounds = SKULL_KING_ROUNDS) {
   let html = `
     <div class="overflow-x-auto rounded-2xl border border-wood bg-white">
       <table id="skull-king-table" class="w-full text-xs border-collapse">
         <thead>
           <tr class="bg-wood/70">
             <th class="p-2 text-left sticky left-0 bg-wood z-10">Tour</th>
+            <th class="p-2 text-center border-l border-wood bg-wood/90">Bets début</th>
             ${players.map(p => `
               <th class="p-2 text-center border-l border-wood" colspan="2">
                 <span class="font-extrabold">${escapeAttr(p.emoji || "☠️")} ${escapeAttr(p.name)}</span>
@@ -93,6 +126,7 @@ export function renderSkullKingGridHtml(players, grid, rounds = SKULL_KING_ROUND
           </tr>
           <tr class="bg-cream text-[10px] uppercase text-ink/60">
             <th class="p-1 sticky left-0 bg-cream z-10"></th>
+            <th class="p-1 text-center border-l border-wood/70">Total / Cible</th>
             ${players.map(() => `
               <th class="p-1 text-center border-l border-wood/70">Pari / Plis</th>
               <th class="p-1 text-center">Bonus / Pts</th>
@@ -103,8 +137,19 @@ export function renderSkullKingGridHtml(players, grid, rounds = SKULL_KING_ROUND
   `;
 
   for (let r = 1; r <= rounds; r++) {
+    const manualBet = roundBets?.[r] ?? "";
+    const meta = getBetBalanceMeta(r, players, grid, roundBets);
+
     html += `<tr class="border-t border-wood/70">
       <td class="p-2 font-extrabold sticky left-0 bg-white z-10">M${r}</td>
+      <td class="p-1.5 border-l border-wood/70 bg-cream/40 min-w-[108px]">
+        <div class="flex items-center justify-center gap-1">
+          <input type="number" min="0" placeholder="Auto" value="${escapeAttr(manualBet)}"
+            data-sk-bet-round="${r}"
+            class="sk-bet-inp w-14 text-center rounded-lg border border-wood bg-white py-1 font-bold focus:outline-none focus:ring-2 focus:ring-teal">
+          <span data-sk-bet-badge="${r}" class="text-[10px] font-bold px-1.5 py-0.5 rounded-full ${meta.cls}">${meta.text}</span>
+        </div>
+      </td>
     `;
 
     for (const p of players) {
@@ -143,9 +188,16 @@ export function renderSkullKingGridHtml(players, grid, rounds = SKULL_KING_ROUND
   return html;
 }
 
-export function updateSkullKingBadgesDom(container, players, grid, rounds = SKULL_KING_ROUNDS) {
+export function updateSkullKingBadgesDom(container, players, grid, roundBets = {}, rounds = SKULL_KING_ROUNDS) {
   if (!container) return;
   for (let r = 1; r <= rounds; r++) {
+    const meta = getBetBalanceMeta(r, players, grid, roundBets);
+    const betBadge = container.querySelector(`[data-sk-bet-badge="${r}"]`);
+    if (betBadge) {
+      betBadge.textContent = meta.text;
+      betBadge.className = `text-[10px] font-bold px-1.5 py-0.5 rounded-full ${meta.cls}`;
+    }
+
     for (const p of players) {
       const badge = container.querySelector(`[data-sk-badge="${r}-${CSS.escape(p.id)}"]`);
       if (!badge) continue;
@@ -154,27 +206,4 @@ export function updateSkullKingBadgesDom(container, players, grid, rounds = SKUL
       badge.className = `px-1.5 py-1 rounded-lg font-extrabold tabular-nums text-[11px] ${getSkullKingBadgeClass(res.status)}`;
     }
   }
-}
-
-export function fillSkullKingDemoGrid(players, rounds = SKULL_KING_ROUNDS) {
-  const grid = createEmptySkullKingGrid(players, rounds);
-  const sample = [
-    [1, 1, 0,  1, 0, 0,  0, 0, 20, 1, 1, 0],
-    [2, 2, 20, 1, 2, 0,  2, 1, 0,  0, 0, 0],
-    [2, 2, 0,  3, 2, 0,  1, 1, 30, 2, 3, 0],
-    [3, 4, 0,  2, 2, 40, 2, 2, 0,  1, 1, 0],
-  ];
-
-  sample.forEach((row, rIdx) => {
-    const r = rIdx + 1;
-    players.forEach((p, pIdx) => {
-      grid[r][p.id] = {
-        bid: row[pIdx * 3] ?? "",
-        tricks: row[pIdx * 3 + 1] ?? "",
-        bonus: row[pIdx * 3 + 2] || "",
-      };
-    });
-  });
-
-  return grid;
 }
