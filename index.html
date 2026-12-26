@@ -4,15 +4,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ScoreFamille — Nos soirées jeux</title>
-    <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Google Fonts: Nunito & Inter -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
-    <!-- Chart.js -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <!-- Lucide Icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
 
     <script>
@@ -26,22 +22,9 @@
                     colors: {
                         cream: '#FAF6F0',
                         wood: '#F0E6D8',
-                        teal: {
-                            DEFAULT: '#1E6F73',
-                            light: '#2A8D92',
-                            dark: '#145154',
-                            soft: '#E3F1F1'
-                        },
-                        coral: {
-                            DEFAULT: '#E76F51',
-                            light: '#F08A70',
-                            soft: '#FDECE8'
-                        },
-                        mustard: {
-                            DEFAULT: '#E9C46A',
-                            dark: '#C99E35',
-                            soft: '#FCF5E1'
-                        },
+                        teal: { DEFAULT: '#1E6F73', light: '#2A8D92', dark: '#145154', soft: '#E3F1F1' },
+                        coral: { DEFAULT: '#E76F51', light: '#F08A70', soft: '#FDECE8' },
+                        mustard: { DEFAULT: '#E9C46A', dark: '#C99E35', soft: '#FCF5E1' },
                         ink: '#2B2D42'
                     }
                 }
@@ -49,31 +32,15 @@
         }
     </script>
     <style>
-        body {
-            background-color: #FAF6F0;
-            color: #2B2D42;
-            -webkit-tap-highlight-color: transparent;
-        }
+        body { background-color: #FAF6F0; color: #2B2D42; -webkit-tap-highlight-color: transparent; }
         .font-display { font-family: 'Nunito', sans-serif; }
-        .card-shadow {
-            box-shadow: 0 4px 20px -2px rgba(43, 45, 66, 0.06), 0 2px 6px -1px rgba(43, 45, 66, 0.03);
-        }
-        .fade-in {
-            animation: fadeIn 0.25s ease-out forwards;
-        }
-        @keyframes fadeIn {
-            from { opacity: 0; transform: translateY(6px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
-        ::-webkit-scrollbar { width: 6px; height: 6px; }
-        ::-webkit-scrollbar-track { background: #FAF6F0; }
-        ::-webkit-scrollbar-thumb { background: #D8CFC2; border-radius: 99px; }
-        ::-webkit-scrollbar-thumb:hover { background: #BDB1A1; }
+        .card-shadow { box-shadow: 0 4px 20px -2px rgba(43, 45, 66, 0.06), 0 2px 6px -1px rgba(43, 45, 66, 0.03); }
+        .fade-in { animation: fadeIn 0.25s ease-out forwards; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
     </style>
 </head>
 <body class="min-h-screen flex flex-col pb-24 md:pb-8">
 
-    <!-- En-tête de l'application -->
     <header class="sticky top-0 z-30 bg-cream/90 backdrop-blur-md border-b border-wood">
         <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 sm:h-20 flex items-center justify-between gap-4">
             <div class="flex items-center gap-2.5 cursor-pointer" onclick="switchTab('dashboard')">
@@ -99,7 +66,7 @@
             </nav>
 
             <div class="flex items-center gap-2">
-                <span id="sync-status" class="hidden sm:inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-wood/70 text-ink/70" title="Statut de sauvegarde">
+                <span id="sync-status" class="hidden sm:inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-wood/70 text-ink/70">
                     <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse" id="sync-dot"></span>
                     <span id="sync-text">Connexion...</span>
                 </span>
@@ -112,129 +79,85 @@
         </div>
     </header>
 
-    <!-- Contenu Principal -->
     <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 pt-6 sm:pt-8">
         <div id="loading-overlay" class="flex flex-col items-center justify-center py-20 text-center space-y-4">
             <div id="loading-spinner" class="w-14 h-14 rounded-2xl bg-teal-soft text-teal flex items-center justify-center animate-bounce">
                 <i data-lucide="dices" class="w-7 h-7"></i>
             </div>
             <p id="loading-title" class="font-display font-bold text-lg text-ink/80">Chargement de la table de jeu...</p>
-            <p id="loading-detail" class="hidden max-w-md text-xs text-red-600 bg-red-50 border border-red-200 rounded-2xl px-4 py-3 font-mono whitespace-pre-wrap text-left"></p>
+            <pre id="loading-detail" class="hidden max-w-lg w-full text-xs text-red-700 bg-red-50 border border-red-200 rounded-2xl px-4 py-3 whitespace-pre-wrap text-left"></pre>
             <button id="loading-bypass-btn" type="button" onclick="forceShowApp()" class="hidden px-4 py-2 rounded-xl bg-teal text-white text-xs font-bold hover:bg-teal-light transition">
                 Ouvrir l'application quand même
             </button>
         </div>
 
-        <!-- VUE 1: TABLEAU DE BORD -->
+        <!-- TABLEAU DE BORD -->
         <section id="view-dashboard" class="hidden fade-in space-y-6 sm:space-y-8">
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div class="bg-gradient-to-br from-teal to-teal-dark text-white rounded-3xl p-5 sm:p-6 card-shadow relative overflow-hidden">
                     <div class="absolute -right-4 -top-4 text-7xl opacity-15 select-none">🏆</div>
-                    <p class="text-teal-soft text-xs font-bold uppercase tracking-wider mb-2 flex items-center gap-1.5">
-                        <i data-lucide="crown" class="w-4 h-4 text-mustard"></i> Grand Champion
-                    </p>
-                    <div id="kpi-champion" class="flex items-center gap-3 mt-1">
-                        <span class="text-3xl">👑</span>
-                        <div>
-                            <div class="font-display font-extrabold text-2xl leading-tight">Aucun</div>
-                            <div class="text-sm text-teal-soft/90">Jouez votre première partie !</div>
-                        </div>
-                    </div>
+                    <p class="text-teal-soft text-xs font-bold uppercase tracking-wider mb-2">Grand Champion</p>
+                    <div id="kpi-champion" class="flex items-center gap-3 mt-1"></div>
                 </div>
-
-                <div class="bg-white rounded-3xl p-5 sm:p-6 card-shadow border border-wood/70 flex flex-col justify-between">
-                    <p class="text-ink/50 text-xs font-bold uppercase tracking-wider flex items-center gap-1.5">
-                        <i data-lucide="trophy" class="w-4 h-4 text-coral"></i> Parties jouées
-                    </p>
+                <div class="bg-white rounded-3xl p-5 sm:p-6 card-shadow border border-wood/70">
+                    <p class="text-ink/50 text-xs font-bold uppercase tracking-wider">Parties jouées</p>
                     <div class="flex items-end justify-between mt-3">
                         <span id="kpi-matches" class="font-display font-black text-4xl text-ink leading-none">0</span>
                         <span class="text-xs font-semibold bg-coral-soft text-coral px-2.5 py-1 rounded-full">En famille</span>
                     </div>
                 </div>
-
-                <div class="bg-white rounded-3xl p-5 sm:p-6 card-shadow border border-wood/70 flex flex-col justify-between">
-                    <p class="text-ink/50 text-xs font-bold uppercase tracking-wider flex items-center gap-1.5">
-                        <i data-lucide="library" class="w-4 h-4 text-mustard-dark"></i> Ludothèque
-                    </p>
+                <div class="bg-white rounded-3xl p-5 sm:p-6 card-shadow border border-wood/70">
+                    <p class="text-ink/50 text-xs font-bold uppercase tracking-wider">Ludothèque</p>
                     <div class="flex items-end justify-between mt-3">
                         <span id="kpi-games" class="font-display font-black text-4xl text-ink leading-none">0</span>
-                        <button onclick="switchTab('games')" class="text-xs font-semibold bg-mustard-soft text-mustard-dark hover:bg-mustard/40 px-2.5 py-1 rounded-full transition-colors">
-                            Voir les jeux →
-                        </button>
+                        <button onclick="switchTab('games')" class="text-xs font-semibold bg-mustard-soft text-mustard-dark px-2.5 py-1 rounded-full">Voir les jeux →</button>
                     </div>
                 </div>
             </div>
 
-            <!-- Classements équipe & badges fun -->
             <div class="space-y-3">
-                <div class="flex items-center justify-between">
-                    <h2 class="font-display font-extrabold text-xl text-ink flex items-center gap-2">
-                        <i data-lucide="flame" class="w-5 h-5 text-coral"></i> Trophées d'équipe & awards maison
-                    </h2>
-                    <span class="text-xs text-ink/50">Basé sur l'historique</span>
-                </div>
+                <h2 class="font-display font-extrabold text-xl text-ink">Trophées d'équipe & awards maison</h2>
                 <div id="fun-awards-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
             </div>
 
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
                 <div class="lg:col-span-5 bg-white rounded-3xl p-5 sm:p-6 card-shadow border border-wood/70 flex flex-col">
-                    <div class="flex items-center justify-between mb-4">
-                        <h2 class="font-display font-extrabold text-lg text-ink flex items-center gap-2">
-                            <i data-lucide="bar-chart-3" class="w-5 h-5 text-teal"></i> Victoires par joueur
-                        </h2>
-                    </div>
+                    <h2 class="font-display font-extrabold text-lg text-ink mb-4">Victoires par joueur</h2>
                     <div class="relative flex-1 min-h-[240px] flex items-center justify-center">
                         <canvas id="winsChart"></canvas>
-                        <p id="chart-empty" class="hidden text-sm text-ink/50 text-center">Aucune victoire enregistrée pour l'instant.</p>
+                        <p id="chart-empty" class="hidden text-sm text-ink/50 text-center">Aucune victoire enregistrée.</p>
                     </div>
                 </div>
-
-                <div class="lg:col-span-7 bg-white rounded-3xl p-5 sm:p-6 card-shadow border border-wood/70">
-                    <div class="flex items-center justify-between mb-4">
-                        <h2 class="font-display font-extrabold text-lg text-ink flex items-center gap-2">
-                            <i data-lucide="medal" class="w-5 h-5 text-mustard-dark"></i> Classement général
-                        </h2>
-                        <span class="text-xs font-medium text-ink/50">Solo + Équipe</span>
-                    </div>
-                    <div class="overflow-x-auto">
-                        <table class="w-full text-left border-collapse">
-                            <thead>
-                                <tr class="text-[11px] uppercase tracking-wider text-ink/50 border-b border-wood">
-                                    <th class="pb-3 pr-2">#</th>
-                                    <th class="pb-3 px-2">Joueur</th>
-                                    <th class="pb-3 px-2 text-center">Victoires</th>
-                                    <th class="pb-3 px-2 text-center">Équipe</th>
-                                    <th class="pb-3 px-2 text-center">Défaites</th>
-                                    <th class="pb-3 pl-2 text-right">Taux</th>
-                                </tr>
-                            </thead>
-                            <tbody id="leaderboard-body" class="divide-y divide-wood/60 text-sm"></tbody>
-                        </table>
-                    </div>
+                <div class="lg:col-span-7 bg-white rounded-3xl p-5 sm:p-6 card-shadow border border-wood/70 overflow-x-auto">
+                    <h2 class="font-display font-extrabold text-lg text-ink mb-4">Classement général</h2>
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="text-[11px] uppercase tracking-wider text-ink/50 border-b border-wood">
+                                <th class="pb-3 pr-2">#</th>
+                                <th class="pb-3 px-2">Joueur</th>
+                                <th class="pb-3 px-2 text-center">Victoires</th>
+                                <th class="pb-3 px-2 text-center">Équipe</th>
+                                <th class="pb-3 px-2 text-center">Défaites</th>
+                                <th class="pb-3 pl-2 text-right">Taux</th>
+                            </tr>
+                        </thead>
+                        <tbody id="leaderboard-body" class="divide-y divide-wood/60 text-sm"></tbody>
+                    </table>
                 </div>
             </div>
 
             <div class="space-y-4">
-                <div class="flex items-center justify-between">
-                    <h2 class="font-display font-extrabold text-xl text-ink flex items-center gap-2">
-                        <i data-lucide="award" class="w-6 h-6 text-coral"></i> Records par jeu
-                    </h2>
-                    <button onclick="switchTab('games')" class="text-sm font-semibold text-teal hover:underline">Gérer les jeux</button>
-                </div>
+                <h2 class="font-display font-extrabold text-xl text-ink">Records par jeu</h2>
                 <div id="records-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
             </div>
 
             <div class="bg-white rounded-3xl p-5 sm:p-6 card-shadow border border-wood/70">
-                <div class="flex items-center justify-between mb-4">
-                    <h2 class="font-display font-extrabold text-xl text-ink flex items-center gap-2">
-                        <i data-lucide="history" class="w-5 h-5 text-teal"></i> Dernières parties
-                    </h2>
-                </div>
+                <h2 class="font-display font-extrabold text-xl text-ink mb-4">Dernières parties</h2>
                 <div id="history-list" class="space-y-3"></div>
             </div>
         </section>
 
-        <!-- VUE 2: AJOUT RAPIDE D'UNE PARTIE -->
+        <!-- NOUVELLE PARTIE -->
         <section id="view-new-match" class="hidden fade-in max-w-5xl mx-auto">
             <div class="bg-white rounded-3xl p-5 sm:p-8 card-shadow border border-wood/70 space-y-6">
                 <div class="flex items-center justify-between border-b border-wood pb-4">
@@ -242,66 +165,44 @@
                         <h2 class="font-display font-extrabold text-2xl text-ink">Nouvelle partie</h2>
                         <p class="text-sm text-ink/60">Enregistrez les scores en solo ou par équipe</p>
                     </div>
-                    <button onclick="switchTab('dashboard')" class="p-2 rounded-xl hover:bg-wood/60 text-ink/60 transition-colors" title="Fermer">
-                        <i data-lucide="x" class="w-5 h-5"></i>
-                    </button>
+                    <button onclick="switchTab('dashboard')" class="p-2 rounded-xl hover:bg-wood/60 text-ink/60"><i data-lucide="x" class="w-5 h-5"></i></button>
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div class="sm:col-span-2">
-                        <div class="flex items-center justify-between mb-1.5">
-                            <label for="match-game-select" class="block text-sm font-bold text-ink">Jeu joué *</label>
-                            <button type="button" onclick="openQuickAddGame()" class="text-xs font-bold text-teal hover:underline flex items-center gap-1">
-                                <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> + Ajouter un jeu
-                            </button>
-                        </div>
-                        <select id="match-game-select" onchange="onMatchGameChange()" class="w-full bg-cream border border-wood rounded-2xl px-4 py-3 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-teal transition-all"></select>
+                        <label for="match-game-select" class="block text-sm font-bold text-ink mb-1.5">Jeu joué *</label>
+                        <select id="match-game-select" onchange="onMatchGameChange()" class="w-full bg-cream border border-wood rounded-2xl px-4 py-3 text-sm font-semibold"></select>
                     </div>
                     <div>
                         <label for="match-date" class="block text-sm font-bold text-ink mb-1.5">Date</label>
-                        <input type="date" id="match-date" class="w-full bg-cream border border-wood rounded-2xl px-4 py-3 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-teal transition-all">
+                        <input type="date" id="match-date" class="w-full bg-cream border border-wood rounded-2xl px-4 py-3 text-sm font-semibold">
                     </div>
                 </div>
 
-                <!-- Toggle Solo / Équipe -->
                 <div class="flex flex-wrap items-center justify-between gap-3 bg-cream border border-wood rounded-2xl p-2">
                     <div class="flex items-center gap-1.5">
-                        <button type="button" id="mode-solo-btn" onclick="setMatchMode('solo')" class="px-4 py-2 rounded-xl text-sm font-bold transition-all">
-                            🙋 Solo
-                        </button>
-                        <button type="button" id="mode-team-btn" onclick="setMatchMode('team')" class="px-4 py-2 rounded-xl text-sm font-bold transition-all">
-                            👥 Par équipe
-                        </button>
+                        <button type="button" id="mode-solo-btn" onclick="setMatchMode('solo')" class="px-4 py-2 rounded-xl text-sm font-bold">🙋 Solo</button>
+                        <button type="button" id="mode-team-btn" onclick="setMatchMode('team')" class="px-4 py-2 rounded-xl text-sm font-bold">👥 Par équipe</button>
                     </div>
                     <div id="team-toolbar" class="hidden flex items-center gap-2 pr-1">
-                        <button type="button" onclick="autoBalanceTeams()" class="px-3 py-1.5 rounded-xl bg-teal-soft text-teal-dark text-xs font-bold hover:bg-teal/20 transition">
-                            🎲 Répartir auto
-                        </button>
-                        <button type="button" onclick="addTeam()" class="px-3 py-1.5 rounded-xl bg-white border border-wood text-ink text-xs font-bold hover:bg-wood/50 transition">
-                            + Équipe
-                        </button>
+                        <button type="button" onclick="autoBalanceTeams()" class="px-3 py-1.5 rounded-xl bg-teal-soft text-teal-dark text-xs font-bold">🎲 Répartir auto</button>
+                        <button type="button" onclick="addTeam()" class="px-3 py-1.5 rounded-xl bg-white border border-wood text-ink text-xs font-bold">+ Équipe</button>
                     </div>
                 </div>
 
-                <div id="match-game-rules-box" class="hidden bg-teal-soft/70 border border-teal/20 rounded-2xl p-4 space-y-1.5">
-                    <div class="flex items-center justify-between gap-2">
-                        <span class="text-xs font-bold uppercase tracking-wider text-teal flex items-center gap-1.5">
-                            <i data-lucide="book-open" class="w-3.5 h-3.5"></i> Rappel des scores
-                        </span>
-                        <span id="match-game-win-badge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-white text-teal-dark border border-teal/20"></span>
+                <div id="match-game-rules-box" class="hidden bg-teal-soft/70 border border-teal/20 rounded-2xl p-4 space-y-1">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold uppercase tracking-wider text-teal">Rappel des scores</span>
+                        <span id="match-game-win-badge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-white text-teal-dark"></span>
                     </div>
-                    <p id="match-game-rules-text" class="text-sm text-ink/80 leading-relaxed whitespace-pre-line"></p>
+                    <p id="match-game-rules-text" class="text-sm text-ink/80 whitespace-pre-line"></p>
                 </div>
 
                 <div>
-                    <div class="flex items-center justify-between mb-2">
-                        <label class="text-sm font-bold text-ink">Participants *</label>
-                        <span class="text-xs text-ink/50">Cochez les joueurs présents</span>
-                    </div>
+                    <label class="block text-sm font-bold text-ink mb-2">Participants *</label>
                     <div id="match-players-picker" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
                 </div>
 
-                <!-- Composition des équipes (mode équipe) -->
                 <div id="teams-builder" class="hidden space-y-3 pt-2 border-t border-wood">
                     <div class="flex items-center justify-between">
                         <label class="text-sm font-bold text-ink">Équipes & scores *</label>
@@ -310,24 +211,15 @@
                     <div id="teams-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
                 </div>
 
-                <!-- Mode Skull King dynamique (mode solo) -->
                 <div id="skull-king-panel" class="hidden space-y-5 pt-3 border-t border-wood">
                     <div class="flex flex-wrap items-center justify-between gap-3">
-                        <div class="flex items-center gap-2 flex-wrap">
+                        <div class="flex items-center gap-2">
                             <span class="px-3 py-1 rounded-full bg-teal-soft text-teal-dark text-xs font-extrabold">☠️ Mode Skull King</span>
                             <span id="sk-live-leader" class="text-xs font-bold text-coral"></span>
                         </div>
-                        <button type="button" onclick="resetSkullKingGrid()" class="px-3.5 py-2 rounded-xl bg-wood/70 text-ink text-xs font-bold hover:bg-wood transition">
-                            Reset grille
-                        </button>
+                        <button type="button" onclick="resetSkullKingGrid()" class="px-3.5 py-2 rounded-xl bg-wood/70 text-ink text-xs font-bold">Reset grille</button>
                     </div>
-
-                    <p class="text-xs text-ink/60">
-                        Colonne <strong>Bets début</strong> : indique le total de bets annoncés en début de manche (laisser vide pour calculer automatiquement la somme des paris joueurs).
-                    </p>
-
                     <div id="sk-leaderboard" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
-
                     <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
                         <div id="sk-grid-container" class="lg:col-span-8"></div>
                         <div class="lg:col-span-4 bg-cream/60 border border-wood rounded-2xl p-4 min-h-[260px]">
@@ -336,7 +228,6 @@
                     </div>
                 </div>
 
-                <!-- Mode score simple (solo autres jeux) -->
                 <div id="match-scores-section" class="hidden space-y-3 pt-2 border-t border-wood">
                     <div class="flex items-center justify-between">
                         <label class="text-sm font-bold text-ink">Scores finaux *</label>
@@ -346,184 +237,72 @@
                 </div>
 
                 <div class="pt-2 flex flex-col sm:flex-row gap-3">
-                    <button type="button" onclick="saveMatch()" id="btn-save-match" class="flex-1 bg-coral hover:bg-coral-light active:scale-[0.98] text-white font-display font-extrabold py-3.5 px-6 rounded-2xl shadow-sm transition-all flex items-center justify-center gap-2 text-base">
-                        <i data-lucide="check-circle-2" class="w-5 h-5"></i> Enregistrer la partie
-                    </button>
-                    <button type="button" onclick="switchTab('dashboard')" class="sm:w-auto px-6 py-3.5 rounded-2xl bg-wood/60 hover:bg-wood text-ink/80 font-bold text-sm transition-colors">
-                        Annuler
-                    </button>
+                    <button type="button" onclick="saveMatch()" class="flex-1 bg-coral hover:bg-coral-light text-white font-display font-extrabold py-3.5 px-6 rounded-2xl">Enregistrer la partie</button>
+                    <button type="button" onclick="switchTab('dashboard')" class="px-6 py-3.5 rounded-2xl bg-wood/60 text-ink/80 font-bold text-sm">Annuler</button>
                 </div>
             </div>
         </section>
 
-        <!-- VUE 3: LUDOTHÈQUE -->
+        <!-- JEUX -->
         <section id="view-games" class="hidden fade-in space-y-6">
-            <div>
-                <h2 class="font-display font-extrabold text-2xl sm:text-3xl text-ink">Ludothèque familiale</h2>
-                <p class="text-sm text-ink/60">Ajoutez un jeu et laissez l'IA vous rappeler comment compter les points</p>
-            </div>
-
+            <h2 class="font-display font-extrabold text-2xl sm:text-3xl text-ink">Ludothèque familiale</h2>
             <div class="bg-white rounded-3xl p-5 sm:p-6 card-shadow border border-wood/70 space-y-4">
-                <div class="flex items-center gap-2">
-                    <div class="w-8 h-8 rounded-xl bg-mustard-soft text-mustard-dark flex items-center justify-center">
-                        <i data-lucide="sparkles" class="w-4 h-4"></i>
-                    </div>
-                    <h3 id="game-form-title" class="font-display font-extrabold text-lg text-ink">Ajouter un jeu</h3>
-                </div>
-
                 <input type="hidden" id="edit-game-id" value="">
-
                 <div class="flex flex-col sm:flex-row gap-3">
-                    <input type="text" id="game-name-input" placeholder="Ex : Skull King, Skyjo, Catan, 7 Wonders..." class="flex-1 bg-cream border border-wood rounded-2xl px-4 py-3 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-teal transition-all">
-                    <button type="button" id="btn-ask-ai" onclick="askAIForGameRules()" class="bg-teal hover:bg-teal-light active:scale-95 text-white font-display font-bold px-5 py-3 rounded-2xl shadow-sm transition-all flex items-center justify-center gap-2 text-sm whitespace-nowrap">
-                        <i data-lucide="sparkles" class="w-4 h-4"></i>
-                        <span>Demander à l'IA</span>
-                    </button>
+                    <input type="text" id="game-name-input" placeholder="Ex : Skull King, Skyjo..." class="flex-1 bg-cream border border-wood rounded-2xl px-4 py-3 text-sm font-semibold">
+                    <button type="button" id="btn-ask-ai" onclick="askAIForGameRules()" class="bg-teal text-white font-display font-bold px-5 py-3 rounded-2xl text-sm">Demander à l'IA</button>
                 </div>
-
-                <div id="ai-loading" class="hidden flex items-center gap-3 bg-teal-soft/60 text-teal-dark px-4 py-3 rounded-2xl text-sm font-medium">
-                    <svg class="animate-spin h-4 w-4 text-teal" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
-                    </svg>
-                    <span>L'IA prépare les règles de comptage des scores...</span>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <select id="game-win-condition" class="bg-cream border border-wood rounded-2xl px-4 py-3 text-sm font-semibold">
+                        <option value="high">🏆 Score le plus élevé gagne</option>
+                        <option value="low">⬇️ Score le plus bas gagne</option>
+                    </select>
+                    <textarea id="game-rules-input" rows="3" placeholder="Règles de comptage..." class="md:col-span-2 bg-cream border border-wood rounded-2xl px-4 py-3 text-sm"></textarea>
                 </div>
-
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-1">
-                    <div>
-                        <label class="block text-xs font-bold uppercase tracking-wider text-ink/60 mb-1.5">Condition de victoire</label>
-                        <select id="game-win-condition" class="w-full bg-cream border border-wood rounded-2xl px-4 py-3 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-teal">
-                            <option value="high">🏆 Score le plus élevé gagne</option>
-                            <option value="low">⬇️ Score le plus bas gagne</option>
-                        </select>
-                    </div>
-                    <div class="md:col-span-2">
-                        <label class="block text-xs font-bold uppercase tracking-wider text-ink/60 mb-1.5">Comment compter les scores (modifiable)</label>
-                        <textarea id="game-rules-input" rows="3" placeholder="Cliquez sur « Demander à l'IA » ou saisissez vos propres règles de comptage..." class="w-full bg-cream border border-wood rounded-2xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-teal transition-all resize-y"></textarea>
-                    </div>
-                </div>
-
-                <div class="flex items-center justify-end gap-3 pt-1">
-                    <button type="button" id="btn-cancel-edit-game" onclick="resetGameForm()" class="hidden px-4 py-2.5 rounded-xl bg-wood/60 hover:bg-wood text-ink/70 font-bold text-sm transition-colors">
-                        Annuler
-                    </button>
-                    <button type="button" onclick="saveGame()" class="bg-coral hover:bg-coral-light active:scale-95 text-white font-display font-bold px-6 py-2.5 rounded-2xl shadow-sm transition-all flex items-center gap-2 text-sm">
-                        <i data-lucide="save" class="w-4 h-4"></i> Sauvegarder le jeu
-                    </button>
+                <div class="flex justify-end gap-3">
+                    <button type="button" id="btn-cancel-edit-game" onclick="resetGameForm()" class="hidden px-4 py-2.5 rounded-xl bg-wood/60 text-sm font-bold">Annuler</button>
+                    <button type="button" onclick="saveGame()" class="bg-coral text-white font-display font-bold px-6 py-2.5 rounded-2xl text-sm">Sauvegarder le jeu</button>
                 </div>
             </div>
-
             <div id="games-list-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
         </section>
 
-        <!-- VUE 4: JOUEURS -->
+        <!-- JOUEURS -->
         <section id="view-players" class="hidden fade-in space-y-6">
-            <div>
-                <h2 class="font-display font-extrabold text-2xl sm:text-3xl text-ink">Famille & Amis</h2>
-                <p class="text-sm text-ink/60">Ajoutez les participants et personnalisez leur profil</p>
-            </div>
-
+            <h2 class="font-display font-extrabold text-2xl sm:text-3xl text-ink">Famille & Amis</h2>
             <div class="bg-white rounded-3xl p-5 sm:p-6 card-shadow border border-wood/70 space-y-4">
-                <h3 id="player-form-title" class="font-display font-extrabold text-lg text-ink flex items-center gap-2">
-                    <i data-lucide="user-plus" class="w-5 h-5 text-teal"></i> Ajouter un joueur
-                </h3>
                 <input type="hidden" id="edit-player-id" value="">
-
                 <div class="grid grid-cols-1 sm:grid-cols-12 gap-4 items-end">
                     <div class="sm:col-span-5">
-                        <label for="player-name-input" class="block text-xs font-bold uppercase tracking-wider text-ink/60 mb-1.5">Prénom *</label>
-                        <input type="text" id="player-name-input" placeholder="Ex : Léo, Maman, Mamie..." class="w-full bg-cream border border-wood rounded-2xl px-4 py-3 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-teal">
+                        <label for="player-name-input" class="block text-xs font-bold uppercase text-ink/60 mb-1.5">Prénom *</label>
+                        <input type="text" id="player-name-input" placeholder="Ex : Léo, Maman..." class="w-full bg-cream border border-wood rounded-2xl px-4 py-3 text-sm font-semibold">
                     </div>
-
                     <div class="sm:col-span-4">
-                        <label class="block text-xs font-bold uppercase tracking-wider text-ink/60 mb-1.5">Avatar</label>
+                        <label class="block text-xs font-bold uppercase text-ink/60 mb-1.5">Avatar</label>
                         <div id="emoji-picker" class="flex flex-wrap gap-1.5 bg-cream p-1.5 rounded-2xl border border-wood"></div>
                     </div>
-
                     <div class="sm:col-span-3">
-                        <label class="block text-xs font-bold uppercase tracking-wider text-ink/60 mb-1.5">Couleur</label>
+                        <label class="block text-xs font-bold uppercase text-ink/60 mb-1.5">Couleur</label>
                         <div id="color-picker" class="flex flex-wrap gap-2 bg-cream p-2 rounded-2xl border border-wood justify-between"></div>
                     </div>
                 </div>
-
-                <div class="flex items-center justify-end gap-3 pt-2">
-                    <button type="button" id="btn-cancel-edit-player" onclick="resetPlayerForm()" class="hidden px-4 py-2.5 rounded-xl bg-wood/60 hover:bg-wood text-ink/70 font-bold text-sm transition-colors">
-                        Annuler
-                    </button>
-                    <button type="button" onclick="savePlayer()" class="bg-teal hover:bg-teal-light active:scale-95 text-white font-display font-bold px-6 py-2.5 rounded-2xl shadow-sm transition-all flex items-center gap-2 text-sm">
-                        <i data-lucide="check" class="w-4 h-4"></i> Enregistrer
-                    </button>
+                <div class="flex justify-end gap-3">
+                    <button type="button" id="btn-cancel-edit-player" onclick="resetPlayerForm()" class="hidden px-4 py-2.5 rounded-xl bg-wood/60 text-sm font-bold">Annuler</button>
+                    <button type="button" onclick="savePlayer()" class="bg-teal text-white font-display font-bold px-6 py-2.5 rounded-2xl text-sm">Enregistrer</button>
                 </div>
             </div>
-
             <div id="players-list-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
         </section>
     </main>
 
-    <!-- Navigation Mobile -->
-    <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-wood px-2 py-2 flex items-center justify-around shadow-[0_-4px_20px_rgba(0,0,0,0.04)]">
-        <button data-tab="dashboard" onclick="switchTab('dashboard')" class="mobile-nav-btn flex flex-col items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold transition-colors">
-            <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
-            <span>Accueil</span>
-        </button>
-        <button data-tab="new-match" onclick="openNewMatch()" class="flex flex-col items-center -mt-6">
-            <div class="w-13 h-13 p-3.5 rounded-full bg-coral text-white shadow-lg border-4 border-cream flex items-center justify-center active:scale-95 transition-transform">
-                <i data-lucide="plus" class="w-6 h-6"></i>
-            </div>
-            <span class="text-[11px] font-bold text-coral mt-0.5">Partie</span>
-        </button>
-        <button data-tab="games" onclick="switchTab('games')" class="mobile-nav-btn flex flex-col items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold transition-colors">
-            <i data-lucide="dices" class="w-5 h-5"></i>
-            <span>Jeux</span>
-        </button>
-        <button data-tab="players" onclick="switchTab('players')" class="mobile-nav-btn flex flex-col items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold transition-colors">
-            <i data-lucide="users" class="w-5 h-5"></i>
-            <span>Joueurs</span>
-        </button>
-    </nav>
-
-    <!-- Modal de confirmation -->
-    <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-ink/40 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="bg-white rounded-3xl p-6 max-w-sm w-full card-shadow border border-wood space-y-4 fade-in">
-            <h3 id="confirm-title" class="font-display font-extrabold text-xl text-ink">Confirmer la suppression</h3>
-            <p id="confirm-message" class="text-sm text-ink/70 leading-relaxed"></p>
-            <div class="flex items-center justify-end gap-3 pt-2">
-                <button onclick="closeConfirmModal()" class="px-4 py-2.5 rounded-xl bg-wood/60 hover:bg-wood text-ink/80 font-bold text-sm transition-colors">Annuler</button>
-                <button id="confirm-ok-btn" class="px-5 py-2.5 rounded-xl bg-coral hover:bg-coral-light text-white font-bold text-sm transition-colors">Supprimer</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- Notifications Toast -->
     <div id="toast-container" class="fixed top-20 right-4 z-50 flex flex-col gap-2 pointer-events-none max-w-xs w-full"></div>
 
-    <!-- Script Principal (ES Module avec Firebase Firestore + module Skull King) -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import {
-            getFirestore,
-            collection,
-            addDoc,
-            updateDoc,
-            deleteDoc,
-            doc,
-            onSnapshot,
-            query,
-            orderBy
-        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
-
-        import {
-            SKULL_KING_ROUNDS,
-            isSkullKingGame,
-            createEmptySkullKingGrid,
-            createEmptyRoundBets,
-            computeSkullKingTotals,
-            renderSkullKingGridHtml,
-            updateSkullKingBadgesDom
-        } from "./skull-king.js";
+        import { getFirestore, collection, addDoc, updateDoc, deleteDoc, doc, onSnapshot, query, orderBy } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { SKULL_KING_ROUNDS, isSkullKingGame, createEmptySkullKingGrid, createEmptyRoundBets, computeSkullKingTotals, renderSkullKingGridHtml, updateSkullKingBadgesDom } from "./skull-king.js";
 
         const AI_WORKER_URL = "https://scorefamille.leguenicapolline.workers.dev";
-
         const firebaseConfig = {
             apiKey: "AIzaSyDTuY2XabOJf3JvKlGCFgW97tJ54bRAHEI",
             authDomain: "scorefamille-d26d8.firebaseapp.com",
@@ -534,1108 +313,328 @@
             measurementId: "G-5P8LWL8V0W"
         };
 
-        const app = initializeApp(firebaseConfig);
-        const db = getFirestore(app);
-
         const EMOJIS = ['🦊', '🐼', '🦁', '🐸', '🦉', '🦄', '🐱', '🐶', '👑', '🚀', '🌟', '🎲'];
         const COLORS = ['#1E6F73', '#E76F51', '#E9C46A', '#2A9D8F', '#6D597A', '#457B9D'];
         const TEAM_COLORS = ['#1E6F73', '#E76F51', '#C99E35', '#457B9D', '#6D597A'];
 
-        let state = {
-            players: [],
-            games: [],
-            matches: [],
-            selectedEmoji: EMOJIS[0],
-            selectedColor: COLORS[0],
+        const state = {
+            players: [], games: [], matches: [],
+            selectedEmoji: EMOJIS[0], selectedColor: COLORS[0],
             selectedMatchPlayers: new Set(),
-            matchMode: 'solo', // 'solo' | 'team'
+            matchMode: 'solo',
             teams: [
                 { id: 't1', name: 'Équipe 1', color: TEAM_COLORS[0], playerIds: [], score: '' },
                 { id: 't2', name: 'Équipe 2', color: TEAM_COLORS[1], playerIds: [], score: '' }
             ],
             activeTab: 'dashboard',
             loadedFlags: { players: false, games: false, matches: false },
-            skullKingGrid: {},
-            skullKingRoundBets: {}
+            skullKingGrid: {}, skullKingRoundBets: {}
         };
 
-        let winsChartInstance = null;
-        let skRaceChartInstance = null;
-        let confirmCallback = null;
-        let loadErrors = [];
-        let loadTimeoutId = null;
+        let winsChartInstance = null, skRaceChartInstance = null, loadTimeoutId = null;
+        const loadErrors = [];
 
+        function escapeHtml(s = '') {
+            return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#039;');
+        }
+        function showToast(msg, type = 'success') {
+            const c = document.getElementById('toast-container');
+            const d = document.createElement('div');
+            d.className = `${type === 'error' ? 'bg-red-600' : 'bg-ink'} text-white px-4 py-3 rounded-2xl shadow-lg text-sm font-semibold fade-in`;
+            d.textContent = msg;
+            c.appendChild(d);
+            setTimeout(() => d.remove(), 3500);
+        }
         function setSyncStatus(status, label) {
             const dot = document.getElementById('sync-dot');
             const text = document.getElementById('sync-text');
             if (!dot || !text) return;
             text.textContent = label;
-            dot.className = 'w-2 h-2 rounded-full ' + (
-                status === 'ok' ? 'bg-emerald-500' :
-                status === 'error' ? 'bg-red-500' : 'bg-amber-400 animate-pulse'
-            );
+            dot.className = 'w-2 h-2 rounded-full ' + (status === 'ok' ? 'bg-emerald-500' : status === 'error' ? 'bg-red-500' : 'bg-amber-400 animate-pulse');
         }
-
-        function showToast(message, type = 'success') {
-            const container = document.getElementById('toast-container');
-            const toast = document.createElement('div');
-            const bg = type === 'error' ? 'bg-red-600 text-white' : (type === 'info' ? 'bg-teal text-white' : 'bg-ink text-white');
-            toast.className = `${bg} px-4 py-3 rounded-2xl shadow-lg text-sm font-semibold flex items-center gap-2 pointer-events-auto fade-in`;
-            toast.innerHTML = `<span>${type === 'error' ? '⚠️' : (type === 'info' ? '✨' : '✅')}</span><span>${message}</span>`;
-            container.appendChild(toast);
-            setTimeout(() => {
-                toast.style.opacity = '0';
-                toast.style.transition = 'opacity 0.3s ease';
-                setTimeout(() => toast.remove(), 300);
-            }, 3500);
-        }
-
-        function escapeHtml(str = '') {
-            return String(str)
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;')
-                .replace(/'/g, '&#039;');
-        }
-
-        function openConfirm(title, message, onConfirm) {
-            document.getElementById('confirm-title').textContent = title;
-            document.getElementById('confirm-message').textContent = message;
-            confirmCallback = onConfirm;
-            document.getElementById('confirm-modal').classList.remove('hidden');
-        }
-
-        function closeConfirmModal() {
-            confirmCallback = null;
-            document.getElementById('confirm-modal').classList.add('hidden');
-        }
-
-        document.getElementById('confirm-ok-btn').addEventListener('click', async () => {
-            const cb = confirmCallback;
-            closeConfirmModal();
-            if (cb) await cb();
-        });
-
-        function switchTab(tabName) {
-            state.activeTab = tabName;
-            ['dashboard', 'new-match', 'games', 'players'].forEach(t => {
-                const el = document.getElementById(`view-${t}`);
-                if (el) el.classList.toggle('hidden', t !== tabName);
-            });
-
-            document.querySelectorAll('.nav-btn').forEach(btn => {
-                const active = btn.dataset.tab === tabName;
-                btn.className = active
-                    ? 'nav-btn px-4 py-2 rounded-xl text-sm font-semibold transition-all flex items-center gap-2 bg-white text-teal-dark shadow-sm'
-                    : 'nav-btn px-4 py-2 rounded-xl text-sm font-semibold transition-all flex items-center gap-2 text-ink/70 hover:text-ink';
-            });
-
-            document.querySelectorAll('.mobile-nav-btn').forEach(btn => {
-                const active = btn.dataset.tab === tabName;
-                btn.className = active
-                    ? 'mobile-nav-btn flex flex-col items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold transition-colors text-teal-dark'
-                    : 'mobile-nav-btn flex flex-col items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold transition-colors text-ink/50';
-            });
-
-            if (tabName === 'new-match') prepareNewMatchForm();
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-        }
-
-        function renderPickers() {
-            const emojiPicker = document.getElementById('emoji-picker');
-            emojiPicker.innerHTML = EMOJIS.map(e => `
-                <button type="button" onclick="selectEmoji('${e}')"
-                    class="w-8 h-8 rounded-xl flex items-center justify-center text-base transition-all ${state.selectedEmoji === e ? 'bg-teal text-white scale-110 shadow-sm' : 'hover:bg-wood/70'}">
-                    ${e}
-                </button>
-            `).join('');
-
-            const colorPicker = document.getElementById('color-picker');
-            colorPicker.innerHTML = COLORS.map(c => `
-                <button type="button" onclick="selectColor('${c}')"
-                    style="background-color:${c}"
-                    class="w-6 h-6 rounded-full transition-all ${state.selectedColor === c ? 'ring-2 ring-offset-2 ring-ink scale-110' : 'opacity-80 hover:opacity-100'}">
-                </button>
-            `).join('');
-        }
-
-        function selectEmoji(e) { state.selectedEmoji = e; renderPickers(); }
-        function selectColor(c) { state.selectedColor = c; renderPickers(); }
-
-        async function savePlayer() {
-            const nameInput = document.getElementById('player-name-input');
-            const editId = document.getElementById('edit-player-id').value;
-            const name = nameInput.value.trim();
-            if (!name) return showToast('Veuillez saisir un prénom.', 'error');
-
-            try {
-                if (editId) {
-                    await updateDoc(doc(db, 'players', editId), { name, emoji: state.selectedEmoji, color: state.selectedColor });
-                    showToast('Joueur mis à jour.');
-                } else {
-                    await addDoc(collection(db, 'players'), { name, emoji: state.selectedEmoji, color: state.selectedColor, createdAt: Date.now() });
-                    showToast(`${name} ajouté à la famille !`);
-                }
-                resetPlayerForm();
-            } catch (err) {
-                showToast(`Erreur Firestore : ${err.message}`, 'error');
-            }
-        }
-
-        function editPlayer(id) {
-            const p = state.players.find(item => item.id === id);
-            if (!p) return;
-            document.getElementById('edit-player-id').value = p.id;
-            document.getElementById('player-name-input').value = p.name;
-            state.selectedEmoji = p.emoji || EMOJIS[0];
-            state.selectedColor = p.color || COLORS[0];
-            document.getElementById('player-form-title').innerHTML = '<i data-lucide="user-cog" class="w-5 h-5 text-teal"></i> Modifier un joueur';
-            document.getElementById('btn-cancel-edit-player').classList.remove('hidden');
-            renderPickers();
-            lucide.createIcons();
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-        }
-
-        function resetPlayerForm() {
-            document.getElementById('edit-player-id').value = '';
-            document.getElementById('player-name-input').value = '';
-            state.selectedEmoji = EMOJIS[0];
-            state.selectedColor = COLORS[0];
-            document.getElementById('player-form-title').innerHTML = '<i data-lucide="user-plus" class="w-5 h-5 text-teal"></i> Ajouter un joueur';
-            document.getElementById('btn-cancel-edit-player').classList.add('hidden');
-            renderPickers();
-            lucide.createIcons();
-        }
-
-        function deletePlayer(id) {
-            const p = state.players.find(item => item.id === id);
-            openConfirm('Supprimer ce joueur ?', `Retirer ${p?.name || 'ce joueur'} de la liste ?`, async () => {
-                try {
-                    await deleteDoc(doc(db, 'players', id));
-                    showToast('Joueur supprimé.');
-                } catch (err) {
-                    showToast('Impossible de supprimer ce joueur.', 'error');
-                }
-            });
-        }
-
-        async function askAIForGameRules() {
-            const gameName = document.getElementById('game-name-input').value.trim();
-            if (!gameName) return showToast('Indiquez d’abord le nom du jeu.', 'error');
-            if (!AI_WORKER_URL) return showToast('Configurez AI_WORKER_URL.', 'info');
-
-            const loader = document.getElementById('ai-loading');
-            const btn = document.getElementById('btn-ask-ai');
-            loader.classList.remove('hidden');
-            btn.disabled = true;
-
-            try {
-                const res = await fetch(AI_WORKER_URL, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ gameName })
-                });
-                if (!res.ok) throw new Error(`HTTP ${res.status}`);
-                const data = await res.json();
-                if (data.winCondition === 'low' || data.winCondition === 'high') {
-                    document.getElementById('game-win-condition').value = data.winCondition;
-                }
-                if (data.rules) document.getElementById('game-rules-input').value = data.rules;
-                showToast('Règles générées par l’IA.');
-            } catch (err) {
-                showToast('Erreur lors de l’appel IA.', 'error');
-            } finally {
-                loader.classList.add('hidden');
-                btn.disabled = false;
-            }
-        }
-
-        async function saveGame() {
-            const nameInput = document.getElementById('game-name-input');
-            const editId = document.getElementById('edit-game-id').value;
-            const name = nameInput.value.trim();
-            const winCondition = document.getElementById('game-win-condition').value;
-            const rules = document.getElementById('game-rules-input').value.trim();
-            if (!name) return showToast('Veuillez saisir le nom du jeu.', 'error');
-
-            try {
-                if (editId) {
-                    await updateDoc(doc(db, 'games', editId), { name, winCondition, rules });
-                    showToast('Jeu mis à jour.');
-                } else {
-                    await addDoc(collection(db, 'games'), { name, winCondition, rules, createdAt: Date.now() });
-                    showToast(`${name} ajouté à la ludothèque !`);
-                }
-                resetGameForm();
-            } catch (err) {
-                showToast(`Erreur Firestore : ${err.message}`, 'error');
-            }
-        }
-
-        function editGame(id) {
-            const g = state.games.find(item => item.id === id);
-            if (!g) return;
-            document.getElementById('edit-game-id').value = g.id;
-            document.getElementById('game-name-input').value = g.name;
-            document.getElementById('game-win-condition').value = g.winCondition || 'high';
-            document.getElementById('game-rules-input').value = g.rules || '';
-            document.getElementById('game-form-title').textContent = 'Modifier un jeu';
-            document.getElementById('btn-cancel-edit-game').classList.remove('hidden');
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-        }
-
-        function resetGameForm() {
-            document.getElementById('edit-game-id').value = '';
-            document.getElementById('game-name-input').value = '';
-            document.getElementById('game-win-condition').value = 'high';
-            document.getElementById('game-rules-input').value = '';
-            document.getElementById('game-form-title').textContent = 'Ajouter un jeu';
-            document.getElementById('btn-cancel-edit-game').classList.add('hidden');
-        }
-
-        function deleteGame(id) {
-            const g = state.games.find(item => item.id === id);
-            openConfirm('Supprimer ce jeu ?', `Retirer ${g?.name || 'ce jeu'} de la ludothèque ?`, async () => {
-                try {
-                    await deleteDoc(doc(db, 'games', id));
-                    showToast('Jeu supprimé.');
-                } catch (err) {
-                    showToast('Impossible de supprimer ce jeu.', 'error');
-                }
-            });
-        }
-
-        function openQuickAddGame() {
-            switchTab('games');
-            setTimeout(() => document.getElementById('game-name-input')?.focus(), 100);
-        }
-
-        function openNewMatch() { switchTab('new-match'); }
-
-        function setMatchMode(mode) {
-            state.matchMode = mode;
-            if (mode === 'team' && (!state.teams || state.teams.length < 2)) {
-                state.teams = [
-                    { id: 't1', name: 'Équipe 1', color: TEAM_COLORS[0], playerIds: [], score: '' },
-                    { id: 't2', name: 'Équipe 2', color: TEAM_COLORS[1], playerIds: [], score: '' }
-                ];
-            }
-            prepareNewMatchForm();
-        }
-
-        function addTeam() {
-            const idx = state.teams.length + 1;
-            state.teams.push({
-                id: `t_${Date.now()}`,
-                name: `Équipe ${idx}`,
-                color: TEAM_COLORS[(idx - 1) % TEAM_COLORS.length],
-                playerIds: [],
-                score: ''
-            });
-            prepareNewMatchForm();
-        }
-
-        function autoBalanceTeams() {
-            const selected = [...state.selectedMatchPlayers];
-            if (selected.length < 2 || state.teams.length < 2) {
-                return showToast('Cochez au moins 2 joueurs pour répartir.', 'info');
-            }
-            for (let i = selected.length - 1; i > 0; i--) {
-                const j = Math.floor(Math.random() * (i + 1));
-                [selected[i], selected[j]] = [selected[j], selected[i]];
-            }
-            state.teams.forEach(t => (t.playerIds = []));
-            selected.forEach((playerId, i) => {
-                state.teams[i % state.teams.length].playerIds.push(playerId);
-            });
-            prepareNewMatchForm();
-        }
-
-        function togglePlayerInTeam(teamId, playerId) {
-            state.teams.forEach(t => {
-                if (t.id === teamId) {
-                    if (t.playerIds.includes(playerId)) {
-                        t.playerIds = t.playerIds.filter(id => id !== playerId);
-                    } else {
-                        t.playerIds.push(playerId);
-                    }
-                } else {
-                    t.playerIds = t.playerIds.filter(id => id !== playerId);
-                }
-            });
-            renderTeamsBuilder();
-        }
-
-        function updateTeamName(teamId, name) {
-            const t = state.teams.find(item => item.id === teamId);
-            if (t) t.name = name;
-        }
-
-        function updateTeamScore(teamId, score) {
-            const t = state.teams.find(item => item.id === teamId);
-            if (t) t.score = score;
-            updateTeamLiveWinner();
-        }
-
-        function updateTeamLiveWinner() {
-            const gameId = document.getElementById('match-game-select').value;
-            const game = state.games.find(g => g.id === gameId);
-            const winLow = game?.winCondition === 'low';
-            const entries = state.teams
-                .map(t => ({ ...t, numScore: parseFloat(t.score) }))
-                .filter(t => !Number.isNaN(t.numScore));
-            const el = document.getElementById('team-live-winner');
-            if (!el) return;
-            if (entries.length === 0) return (el.textContent = '');
-            entries.sort((a, b) => winLow ? a.numScore - b.numScore : b.numScore - a.numScore);
-            el.textContent = `En tête : ${entries[0].name} (${entries[0].numScore})`;
-        }
-
-        function renderTeamsBuilder() {
-            const builder = document.getElementById('teams-builder');
-            const list = document.getElementById('teams-list');
-            const selected = getSelectedPlayersList();
-
-            if (state.matchMode !== 'team') {
-                builder.classList.add('hidden');
-                return;
-            }
-            builder.classList.remove('hidden');
-
-            if (selected.length === 0) {
-                list.innerHTML = '<p class="col-span-full text-sm text-ink/60">Cochez des participants ci-dessus pour les répartir dans vos équipes.</p>';
-                return;
-            }
-
-            list.innerHTML = state.teams.map(t => `
-                <div class="bg-cream/70 border border-wood rounded-2xl p-4 space-y-3">
-                    <div class="flex items-center gap-2">
-                        <span class="w-3.5 h-3.5 rounded-full shrink-0" style="background-color:${escapeHtml(t.color)}"></span>
-                        <input type="text" value="${escapeHtml(t.name)}" oninput="updateTeamName('${t.id}', this.value)"
-                            class="flex-1 bg-white border border-wood rounded-xl px-3 py-1.5 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-teal">
-                        <input type="number" step="any" value="${escapeHtml(t.score)}" placeholder="Score"
-                            oninput="updateTeamScore('${t.id}', this.value)"
-                            class="w-24 bg-white border border-wood rounded-xl px-3 py-1.5 text-right text-sm font-extrabold focus:outline-none focus:ring-2 focus:ring-teal">
-                    </div>
-                    <div class="flex flex-wrap gap-1.5">
-                        ${selected.map(p => {
-                            const active = t.playerIds.includes(p.id);
-                            return `
-                                <button type="button" onclick="togglePlayerInTeam('${t.id}', '${p.id}')"
-                                    class="px-2.5 py-1 rounded-xl text-xs font-bold border transition-all ${active ? 'bg-teal text-white border-teal' : 'bg-white text-ink/70 border-wood hover:bg-wood/50'}">
-                                    ${escapeHtml(p.emoji || '🎲')} ${escapeHtml(p.name)}
-                                </button>
-                            `;
-                        }).join('')}
-                    </div>
-                </div>
-            `).join('');
-
-            updateTeamLiveWinner();
-        }
-
-        function getSelectedPlayersList() {
-            return state.players.filter(p => state.selectedMatchPlayers.has(p.id));
-        }
-
-        function ensureSkullKingState(players) {
-            if (!state.skullKingGrid || Object.keys(state.skullKingGrid).length === 0) {
-                state.skullKingGrid = createEmptySkullKingGrid(players, SKULL_KING_ROUNDS);
-            } else {
-                for (let r = 1; r <= SKULL_KING_ROUNDS; r++) {
-                    if (!state.skullKingGrid[r]) state.skullKingGrid[r] = {};
-                    for (const p of players) {
-                        if (!state.skullKingGrid[r][p.id]) {
-                            state.skullKingGrid[r][p.id] = { bid: "", tricks: "", bonus: "" };
-                        }
-                    }
-                }
-            }
-
-            if (!state.skullKingRoundBets || Object.keys(state.skullKingRoundBets).length === 0) {
-                state.skullKingRoundBets = createEmptyRoundBets(SKULL_KING_ROUNDS);
-            }
-        }
-
-        function prepareNewMatchForm() {
-            const dateInput = document.getElementById('match-date');
-            if (!dateInput.value) dateInput.value = new Date().toISOString().slice(0, 10);
-
-            const isTeam = state.matchMode === 'team';
-            document.getElementById('mode-solo-btn').className = !isTeam
-                ? 'px-4 py-2 rounded-xl text-sm font-bold transition-all bg-white text-teal-dark shadow-sm'
-                : 'px-4 py-2 rounded-xl text-sm font-bold transition-all text-ink/70 hover:text-ink';
-            document.getElementById('mode-team-btn').className = isTeam
-                ? 'px-4 py-2 rounded-xl text-sm font-bold transition-all bg-white text-teal-dark shadow-sm'
-                : 'px-4 py-2 rounded-xl text-sm font-bold transition-all text-ink/70 hover:text-ink';
-            document.getElementById('team-toolbar').classList.toggle('hidden', !isTeam);
-
-            const select = document.getElementById('match-game-select');
-            const prevGame = select.value;
-            if (state.games.length === 0) {
-                select.innerHTML = '<option value="">Ajoutez d’abord un jeu</option>';
-            } else {
-                select.innerHTML = state.games.map(g => `<option value="${g.id}">${escapeHtml(g.name)}</option>`).join('');
-                if (prevGame && state.games.some(g => g.id === prevGame)) select.value = prevGame;
-            }
-
-            const picker = document.getElementById('match-players-picker');
-            if (state.players.length === 0) {
-                picker.innerHTML = '<p class="col-span-full text-sm text-ink/60">Ajoutez d’abord des joueurs dans l’onglet Joueurs.</p>';
-            } else {
-                picker.innerHTML = state.players.map(p => {
-                    const checked = state.selectedMatchPlayers.has(p.id);
-                    return `
-                        <button type="button" onclick="toggleMatchPlayer('${p.id}')"
-                            class="flex items-center gap-2.5 p-3 rounded-2xl border text-left transition-all ${checked ? 'bg-teal-soft border-teal text-teal-dark font-bold' : 'bg-cream border-wood text-ink/80 hover:bg-wood/50'}">
-                            <span class="text-xl">${escapeHtml(p.emoji || '🎲')}</span>
-                            <span class="text-sm truncate">${escapeHtml(p.name)}</span>
-                        </button>
-                    `;
-                }).join('');
-            }
-
-            onMatchGameChange();
-        }
-
-        function onMatchGameChange() {
-            const gameId = document.getElementById('match-game-select').value;
-            const game = state.games.find(g => g.id === gameId);
-            const box = document.getElementById('match-game-rules-box');
-
-            if (!game) {
-                box.classList.add('hidden');
-            } else {
-                box.classList.remove('hidden');
-                document.getElementById('match-game-win-badge').textContent =
-                    game.winCondition === 'low' ? 'Score le plus bas gagne' : 'Score le plus élevé gagne';
-                document.getElementById('match-game-rules-text').textContent =
-                    game.rules || 'Aucune règle enregistrée pour ce jeu.';
-            }
-
-            const selectedPlayers = getSelectedPlayersList();
-            const skPanel = document.getElementById('skull-king-panel');
-            const simpleSection = document.getElementById('match-scores-section');
-            const teamsBuilder = document.getElementById('teams-builder');
-
-            if (state.matchMode === 'team') {
-                skPanel.classList.add('hidden');
-                simpleSection.classList.add('hidden');
-                renderTeamsBuilder();
-                return;
-            }
-
-            teamsBuilder.classList.add('hidden');
-            if (isSkullKingGame(game) && selectedPlayers.length > 0) {
-                simpleSection.classList.add('hidden');
-                skPanel.classList.remove('hidden');
-                ensureSkullKingState(selectedPlayers);
-                renderSkullKingSection(selectedPlayers, true);
-            } else {
-                skPanel.classList.add('hidden');
-                renderMatchScoreInputs(selectedPlayers);
-            }
-        }
-
-        function renderSkullKingSection(players, rebuildTable = true) {
-            const { totals, series } = computeSkullKingTotals(players, state.skullKingGrid, SKULL_KING_ROUNDS);
-            const ranked = [...players].sort((a, b) => (totals[b.id] ?? 0) - (totals[a.id] ?? 0));
-            const medals = ['👑', '🥈', '🥉', '🎲'];
-
-            document.getElementById('sk-leaderboard').innerHTML = ranked.map((p, i) => `
-                <div class="bg-cream/70 rounded-2xl p-3.5 border ${i === 0 ? 'border-teal ring-2 ring-teal/20' : 'border-wood'}">
-                    <div class="text-[11px] font-bold text-ink/60">${medals[i]} #${i + 1}</div>
-                    <div class="mt-1 flex items-center justify-between gap-2">
-                        <span class="font-extrabold text-sm truncate">${escapeHtml(p.emoji || '☠️')} ${escapeHtml(p.name)}</span>
-                        <span class="font-black text-xl tabular-nums" style="color:${escapeHtml(p.color || '#1E6F73')}">${totals[p.id] ?? 0}</span>
-                    </div>
-                </div>
-            `).join('');
-
-            const leader = ranked[0];
-            document.getElementById('sk-live-leader').textContent = leader
-                ? `En tête : ${leader.emoji || '☠️'} ${leader.name} (${totals[leader.id] ?? 0} pts)`
-                : '';
-
-            const gridContainer = document.getElementById('sk-grid-container');
-            if (rebuildTable) {
-                gridContainer.innerHTML = renderSkullKingGridHtml(players, state.skullKingGrid, state.skullKingRoundBets, SKULL_KING_ROUNDS);
-
-                gridContainer.querySelectorAll('.sk-bet-inp').forEach(inp => {
-                    inp.addEventListener('input', (e) => {
-                        const r = Number(e.target.dataset.skBetRound);
-                        state.skullKingRoundBets[r] = e.target.value;
-                        updateSkullKingBadgesDom(gridContainer, getSelectedPlayersList(), state.skullKingGrid, state.skullKingRoundBets, SKULL_KING_ROUNDS);
-                    });
-                });
-
-                gridContainer.querySelectorAll('.sk-cell-inp').forEach(inp => {
-                    inp.addEventListener('input', (e) => {
-                        const r = Number(e.target.dataset.skR);
-                        const pId = e.target.dataset.skP;
-                        const k = e.target.dataset.skK;
-                        if (!state.skullKingGrid[r]) state.skullKingGrid[r] = {};
-                        if (!state.skullKingGrid[r][pId]) state.skullKingGrid[r][pId] = { bid: "", tricks: "", bonus: "" };
-                        state.skullKingGrid[r][pId][k] = e.target.value;
-                        renderSkullKingSection(getSelectedPlayersList(), false);
-                    });
-                });
-            } else {
-                updateSkullKingBadgesDom(gridContainer, players, state.skullKingGrid, state.skullKingRoundBets, SKULL_KING_ROUNDS);
-            }
-
-            const labels = ['Départ', ...Array.from({ length: SKULL_KING_ROUNDS }, (_, i) => `M${i + 1}`)];
-            const datasets = players.map(p => ({
-                label: p.name,
-                data: series[p.id] || [0],
-                borderColor: p.color || '#1E6F73',
-                backgroundColor: p.color || '#1E6F73',
-                tension: 0.3,
-                borderWidth: 2.5,
-                pointRadius: 2
-            }));
-
-            const canvas = document.getElementById('skRaceChart');
-            if (!skRaceChartInstance) {
-                skRaceChartInstance = new Chart(canvas, {
-                    type: 'line',
-                    data: { labels, datasets },
-                    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
-                });
-            } else {
-                skRaceChartInstance.data.labels = labels;
-                skRaceChartInstance.data.datasets = datasets;
-                skRaceChartInstance.update();
-            }
-        }
-
-        function resetSkullKingGrid() {
-            const players = getSelectedPlayersList();
-            state.skullKingGrid = createEmptySkullKingGrid(players, SKULL_KING_ROUNDS);
-            state.skullKingRoundBets = createEmptyRoundBets(SKULL_KING_ROUNDS);
-            renderSkullKingSection(players, true);
-        }
-
-        function toggleMatchPlayer(id) {
-            if (state.selectedMatchPlayers.has(id)) {
-                state.selectedMatchPlayers.delete(id);
-                state.teams.forEach(t => { t.playerIds = t.playerIds.filter(pid => pid !== id); });
-            } else {
-                state.selectedMatchPlayers.add(id);
-            }
-            prepareNewMatchForm();
-        }
-
-        function renderMatchScoreInputs(selected = getSelectedPlayersList()) {
-            const section = document.getElementById('match-scores-section');
-            const container = document.getElementById('match-scores-inputs');
-            if (selected.length === 0) {
-                section.classList.add('hidden');
-                container.innerHTML = '';
-                return;
-            }
-            section.classList.remove('hidden');
-            container.innerHTML = selected.map(p => `
-                <div class="flex items-center justify-between gap-3 bg-cream border border-wood rounded-2xl px-4 py-2.5">
-                    <div class="flex items-center gap-2.5 min-w-0">
-                        <span class="text-xl">${escapeHtml(p.emoji || '🎲')}</span>
-                        <span class="font-semibold text-sm truncate">${escapeHtml(p.name)}</span>
-                    </div>
-                    <input type="number" step="any" data-player-id="${p.id}" oninput="updateMatchLiveWinner()"
-                        placeholder="Score"
-                        class="match-score-input w-28 bg-white border border-wood rounded-xl px-3 py-2 text-right font-bold text-sm focus:outline-none focus:ring-2 focus:ring-teal">
-                </div>
-            `).join('');
-            updateMatchLiveWinner();
-        }
-
-        function updateMatchLiveWinner() {
-            const gameId = document.getElementById('match-game-select').value;
-            const game = state.games.find(g => g.id === gameId);
-            const winLow = game?.winCondition === 'low';
-            const entries = Array.from(document.querySelectorAll('.match-score-input'))
-                .map(inp => ({ playerId: inp.dataset.playerId, score: parseFloat(inp.value) }))
-                .filter(e => !Number.isNaN(e.score));
-            const label = document.getElementById('match-live-winner');
-            if (entries.length === 0) return (label.textContent = '');
-            entries.sort((a, b) => winLow ? a.score - b.score : b.score - a.score);
-            const winner = state.players.find(p => p.id === entries[0].playerId);
-            label.textContent = winner ? `En tête : ${winner.emoji} ${winner.name} (${entries[0].score})` : '';
-        }
-
-        async function saveMatch() {
-            const gameId = document.getElementById('match-game-select').value;
-            const date = document.getElementById('match-date').value || new Date().toISOString().slice(0, 10);
-            const game = state.games.find(g => g.id === gameId);
-            const selectedPlayers = getSelectedPlayersList();
-            if (!game) return showToast('Sélectionnez un jeu.', 'error');
-            if (selectedPlayers.length < 2) return showToast('Sélectionnez au moins 2 joueurs.', 'error');
-
-            const winLow = game.winCondition === 'low';
-            let payload = { gameId, date, createdAt: Date.now() };
-
-            if (state.matchMode === 'team') {
-                const validTeams = state.teams
-                    .filter(t => t.playerIds.length > 0)
-                    .map(t => ({ ...t, score: parseFloat(t.score) }));
-
-                if (validTeams.length < 2) {
-                    return showToast('Assignez des joueurs à au moins 2 équipes.', 'error');
-                }
-                if (validTeams.some(t => Number.isNaN(t.score))) {
-                    return showToast('Saisissez le score de chaque équipe.', 'error');
-                }
-
-                const sortedTeams = [...validTeams].sort((a, b) => winLow ? a.score - b.score : b.score - a.score);
-                const winnerTeam = sortedTeams[0];
-                const loserPlayerIds = new Set(
-                    validTeams.filter(t => t.id !== winnerTeam.id).flatMap(t => t.playerIds)
-                );
-
-                payload.mode = 'team';
-                payload.teams = validTeams.map(t => ({
-                    id: t.id,
-                    name: t.name.trim() || 'Équipe',
-                    color: t.color,
-                    playerIds: t.playerIds,
-                    score: t.score
-                }));
-                payload.winnerTeamId = winnerTeam.id;
-                payload.winnerIds = winnerTeam.playerIds;
-                payload.loserIds = Array.from(loserPlayerIds);
-                payload.winnerId = winnerTeam.playerIds[0] || null;
-                payload.scores = validTeams.flatMap(t => t.playerIds.map(pid => ({ playerId: pid, score: t.score })));
-            } else {
-                let scores = [];
-                let roundsGrid = null;
-                let roundBets = null;
-
-                if (isSkullKingGame(game)) {
-                    const { totals } = computeSkullKingTotals(selectedPlayers, state.skullKingGrid, SKULL_KING_ROUNDS);
-                    scores = selectedPlayers.map(p => ({ playerId: p.id, score: totals[p.id] ?? 0 }));
-                    roundsGrid = state.skullKingGrid;
-                    roundBets = state.skullKingRoundBets;
-                } else {
-                    scores = Array.from(document.querySelectorAll('.match-score-input')).map(inp => ({
-                        playerId: inp.dataset.playerId,
-                        score: parseFloat(inp.value)
-                    }));
-                    if (scores.some(s => Number.isNaN(s.score))) {
-                        return showToast('Saisissez tous les scores.', 'error');
-                    }
-                }
-
-                const sorted = [...scores].sort((a, b) => winLow ? a.score - b.score : b.score - a.score);
-                const winnerId = sorted[0].playerId;
-                const loserIds = sorted.slice(1).map(s => s.playerId);
-
-                payload.mode = 'solo';
-                payload.scores = scores;
-                payload.winnerId = winnerId;
-                payload.winnerIds = [winnerId];
-                payload.loserIds = loserIds;
-                payload.roundsGrid = roundsGrid;
-                payload.roundBets = roundBets;
-            }
-
-            try {
-                await addDoc(collection(db, 'matches'), payload);
-                state.selectedMatchPlayers.clear();
-                state.skullKingGrid = {};
-                state.skullKingRoundBets = {};
-                state.teams = [
-                    { id: 't1', name: 'Équipe 1', color: TEAM_COLORS[0], playerIds: [], score: '' },
-                    { id: 't2', name: 'Équipe 2', color: TEAM_COLORS[1], playerIds: [], score: '' }
-                ];
-                showToast('Partie enregistrée !');
-                switchTab('dashboard');
-            } catch (err) {
-                showToast(`Erreur Firestore : ${err.message}`, 'error');
-            }
-        }
-
-        function deleteMatch(id) {
-            openConfirm('Supprimer cette partie ?', 'Cette action retirera la partie de l’historique et des statistiques.', async () => {
-                try {
-                    await deleteDoc(doc(db, 'matches', id));
-                    showToast('Partie supprimée.');
-                } catch (err) {
-                    showToast('Impossible de supprimer cette partie.', 'error');
-                }
-            });
-        }
-
-        function computePlayerStats() {
-            const map = new Map();
-            state.players.forEach(p => {
-                map.set(p.id, {
-                    player: p,
-                    played: 0,
-                    wins: 0,
-                    teamPlayed: 0,
-                    teamWins: 0,
-                    teamLosses: 0,
-                    losses: 0,
-                    rate: 0
-                });
-            });
-
-            state.matches.forEach(m => {
-                const isTeam = m.mode === 'team' || Array.isArray(m.teams);
-                const participants = new Set((m.scores || []).map(s => s.playerId));
-                if (isTeam && Array.isArray(m.teams)) {
-                    m.teams.forEach(t => (t.playerIds || []).forEach(pid => participants.add(pid)));
-                }
-
-                const winnerIds = new Set(
-                    Array.isArray(m.winnerIds) && m.winnerIds.length > 0
-                        ? m.winnerIds
-                        : (m.winnerId ? [m.winnerId] : [])
-                );
-
-                const loserIds = new Set(
-                    Array.isArray(m.loserIds) && m.loserIds.length > 0
-                        ? m.loserIds
-                        : (isTeam && Array.isArray(m.teams)
-                            ? m.teams.filter(t => t.id !== m.winnerTeamId).flatMap(t => t.playerIds || [])
-                            : Array.from(participants).filter(pid => !winnerIds.has(pid)))
-                );
-
-                participants.forEach(pid => {
-                    const row = map.get(pid);
-                    if (!row) return;
-                    row.played += 1;
-                    if (isTeam) row.teamPlayed += 1;
-                    if (winnerIds.has(pid)) {
-                        row.wins += 1;
-                        if (isTeam) row.teamWins += 1;
-                    }
-                    if (loserIds.has(pid)) {
-                        row.losses += 1;
-                        if (isTeam) row.teamLosses += 1;
-                    }
-                });
-            });
-
-            const list = Array.from(map.values()).map(row => ({
-                ...row,
-                rate: row.played > 0 ? Math.round((row.wins / row.played) * 100) : 0
-            }));
-
-            list.sort((a, b) => b.wins - a.wins || b.rate - a.rate);
-            return list;
-        }
-
-        function renderFunAwards(stats) {
-            const grid = document.getElementById('fun-awards-grid');
-            if (stats.length === 0) {
-                grid.innerHTML = '';
-                return;
-            }
-
-            const bestTeamPlayer = [...stats]
-                .filter(s => s.teamWins > 0)
-                .sort((a, b) => b.teamWins - a.teamWins || b.teamPlayed - a.teamPlayed)[0];
-
-            const teamAnchor = [...stats]
-                .filter(s => s.teamLosses > 0)
-                .sort((a, b) => b.teamLosses - a.teamLosses)[0];
-
-            const jinxed = [...stats]
-                .filter(s => s.losses > 0)
-                .sort((a, b) => b.losses - a.losses)[0];
-
-            const grinder = [...stats]
-                .filter(s => s.played > 0)
-                .sort((a, b) => b.played - a.played)[0];
-
-            const cards = [
-                {
-                    badge: '🤝 Meilleur joueur en équipe',
-                    row: bestTeamPlayer,
-                    stat: bestTeamPlayer ? `${bestTeamPlayer.teamWins} victoire${bestTeamPlayer.teamWins > 1 ? 's' : ''} en équipe` : 'Aucune victoire équipe',
-                    accent: 'border-teal/30 bg-teal-soft/40'
-                },
-                {
-                    badge: '⚓ Ancre de l’équipe',
-                    row: teamAnchor,
-                    stat: teamAnchor ? `${teamAnchor.teamLosses} défaite${teamAnchor.teamLosses > 1 ? 's' : ''} en équipe` : 'Aucune défaite équipe',
-                    accent: 'border-coral/30 bg-coral-soft/40'
-                },
-                {
-                    badge: '🌧️ Poissard officiel',
-                    row: jinxed,
-                    stat: jinxed ? `${jinxed.losses} défaite${jinxed.losses > 1 ? 's' : ''} au compteur` : 'Invaincu !',
-                    accent: 'border-mustard/50 bg-mustard-soft/50'
-                },
-                {
-                    badge: '🔋 Infatigable de la table',
-                    row: grinder,
-                    stat: grinder ? `${grinder.played} partie${grinder.played > 1 ? 's' : ''} jouée${grinder.played > 1 ? 's' : ''}` : '0 partie',
-                    accent: 'border-wood bg-white'
-                }
-            ];
-
-            grid.innerHTML = cards.map(c => `
-                <div class="rounded-3xl p-4 border card-shadow ${c.accent} space-y-1.5">
-                    <div class="text-[11px] font-extrabold uppercase tracking-wider text-ink/65">${c.badge}</div>
-                    <div class="font-display font-extrabold text-lg text-ink flex items-center gap-2 truncate">
-                        <span>${c.row ? escapeHtml(c.row.player.emoji || '🎲') : '👻'}</span>
-                        <span class="truncate">${c.row ? escapeHtml(c.row.player.name) : 'Personne'}</span>
-                    </div>
-                    <div class="text-xs font-semibold text-ink/70">${c.stat}</div>
-                </div>
-            `).join('');
-        }
-
-        function renderAll() {
-            renderPlayers();
-            renderGames();
-            renderDashboard();
-            if (state.activeTab === 'new-match') prepareNewMatchForm();
-            lucide.createIcons();
-        }
-
-        function renderPlayers() {
-            const grid = document.getElementById('players-list-grid');
-            const statsMap = new Map(computePlayerStats().map(s => [s.player.id, s]));
-            if (state.players.length === 0) {
-                grid.innerHTML = '<div class="col-span-full bg-white rounded-3xl p-8 text-center text-ink/60 border border-wood/70">Aucun joueur pour l’instant.</div>';
-                return;
-            }
-            grid.innerHTML = state.players.map(p => {
-                const st = statsMap.get(p.id) || { played: 0, wins: 0, teamWins: 0 };
-                return `
-                    <div class="bg-white rounded-3xl p-5 card-shadow border border-wood/70 flex items-center justify-between gap-3">
-                        <div class="flex items-center gap-3.5 min-w-0">
-                            <div style="background-color:${escapeHtml(p.color || '#1E6F73')}20; border-color:${escapeHtml(p.color || '#1E6F73')}"
-                                class="w-12 h-12 rounded-2xl border-2 flex items-center justify-center text-2xl shrink-0">
-                                ${escapeHtml(p.emoji || '🎲')}
-                            </div>
-                            <div class="min-w-0">
-                                <div class="font-display font-extrabold text-lg text-ink truncate">${escapeHtml(p.name)}</div>
-                                <div class="text-xs text-ink/60">${st.wins} victoires · ${st.teamWins} en équipe · ${st.played} parties</div>
-                            </div>
-                        </div>
-                        <div class="flex items-center gap-1 shrink-0">
-                            <button onclick="editPlayer('${p.id}')" class="p-2 rounded-xl hover:bg-wood/60 text-ink/60"><i data-lucide="pencil" class="w-4 h-4"></i></button>
-                            <button onclick="deletePlayer('${p.id}')" class="p-2 rounded-xl hover:bg-coral-soft text-coral"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
-                        </div>
-                    </div>
-                `;
-            }).join('');
-        }
-
-        function renderGames() {
-            const grid = document.getElementById('games-list-grid');
-            if (state.games.length === 0) {
-                grid.innerHTML = '<div class="col-span-full bg-white rounded-3xl p-8 text-center text-ink/60 border border-wood/70">Aucun jeu enregistré.</div>';
-                return;
-            }
-            grid.innerHTML = state.games.map(g => `
-                <div class="bg-white rounded-3xl p-5 card-shadow border border-wood/70 flex flex-col justify-between gap-4">
-                    <div class="space-y-2">
-                        <div class="flex items-start justify-between gap-2">
-                            <h4 class="font-display font-extrabold text-lg text-ink">${escapeHtml(g.name)}</h4>
-                            <span class="text-[11px] font-bold px-2.5 py-1 rounded-full ${g.winCondition === 'low' ? 'bg-teal-soft text-teal-dark' : 'bg-mustard-soft text-mustard-dark'}">
-                                ${g.winCondition === 'low' ? 'Score bas' : 'Score haut'}
-                            </span>
-                        </div>
-                        <p class="text-sm text-ink/70 whitespace-pre-line">${escapeHtml(g.rules || 'Pas de règles renseignées.')}</p>
-                    </div>
-                    <div class="flex items-center justify-end gap-1 pt-2 border-t border-wood/60">
-                        <button onclick="editGame('${g.id}')" class="px-3 py-1.5 rounded-xl hover:bg-wood/60 text-xs font-bold text-ink/70 flex items-center gap-1"><i data-lucide="pencil" class="w-3.5 h-3.5"></i> Modifier</button>
-                        <button onclick="deleteGame('${g.id}')" class="px-3 py-1.5 rounded-xl hover:bg-coral-soft text-xs font-bold text-coral flex items-center gap-1"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Supprimer</button>
-                    </div>
-                </div>
-            `).join('');
-        }
-
-        function renderDashboard() {
-            document.getElementById('kpi-matches').textContent = state.matches.length;
-            document.getElementById('kpi-games').textContent = state.games.length;
-
-            const stats = computePlayerStats();
-            renderFunAwards(stats);
-
-            const champEl = document.getElementById('kpi-champion');
-            if (stats.length > 0 && stats[0].wins > 0) {
-                champEl.innerHTML = `<span class="text-3xl">${escapeHtml(stats[0].player.emoji || '👑')}</span><div><div class="font-display font-extrabold text-2xl leading-tight">${escapeHtml(stats[0].player.name)}</div><div class="text-sm text-teal-soft/90">${stats[0].wins} victoire${stats[0].wins > 1 ? 's' : ''} (${stats[0].rate}%)</div></div>`;
-            } else {
-                champEl.innerHTML = `<span class="text-3xl">👑</span><div><div class="font-display font-extrabold text-2xl leading-tight">Aucun</div><div class="text-sm text-teal-soft/90">Jouez votre première partie !</div></div>`;
-            }
-
-            const tbody = document.getElementById('leaderboard-body');
-            tbody.innerHTML = stats.length === 0
-                ? '<tr><td colspan="6" class="py-6 text-center text-ink/50">Ajoutez des joueurs pour voir le classement.</td></tr>'
-                : stats.map((row, idx) => `
-                    <tr>
-                        <td class="py-3 pr-2 font-bold text-ink/60">${idx + 1}</td>
-                        <td class="py-3 px-2 font-bold flex items-center gap-2"><span>${escapeHtml(row.player.emoji || '🎲')}</span><span>${escapeHtml(row.player.name)}</span></td>
-                        <td class="py-3 px-2 text-center font-extrabold text-teal-dark">${row.wins}</td>
-                        <td class="py-3 px-2 text-center font-semibold text-teal">${row.teamWins}</td>
-                        <td class="py-3 px-2 text-center text-coral font-semibold">${row.losses}</td>
-                        <td class="py-3 pl-2 text-right font-semibold text-ink/70">${row.rate}%</td>
-                    </tr>
-                `).join('');
-
-            renderWinsChart(stats);
-            renderRecords();
-            renderHistory();
-        }
-
-        function renderWinsChart(stats) {
-            const canvas = document.getElementById('winsChart');
-            const emptyMsg = document.getElementById('chart-empty');
-            const activeStats = stats.filter(s => s.wins > 0);
-            if (winsChartInstance) { winsChartInstance.destroy(); winsChartInstance = null; }
-            if (activeStats.length === 0) { canvas.classList.add('hidden'); emptyMsg.classList.remove('hidden'); return; }
-            canvas.classList.remove('hidden'); emptyMsg.classList.add('hidden');
-            winsChartInstance = new Chart(canvas, {
-                type: 'doughnut',
-                data: {
-                    labels: activeStats.map(s => `${s.player.emoji} ${s.player.name}`),
-                    datasets: [{ data: activeStats.map(s => s.wins), backgroundColor: activeStats.map(s => s.player.color || '#1E6F73'), borderWidth: 2, borderColor: '#FFFFFF' }]
-                },
-                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
-            });
-        }
-
-        function renderRecords() {
-            const grid = document.getElementById('records-grid');
-            const cards = state.games.map(g => {
-                const gameMatches = state.matches.filter(m => m.gameId === g.id);
-                if (gameMatches.length === 0) return '';
-                const winLow = g.winCondition === 'low';
-                let best = null;
-                gameMatches.forEach(m => (m.scores || []).forEach(s => {
-                    if (!best || (winLow ? s.score < best.score : s.score > best.score)) best = { playerId: s.playerId, score: s.score };
-                }));
-                const player = state.players.find(p => p.id === best?.playerId);
-                return `<div class="bg-white rounded-3xl p-5 card-shadow border border-wood/70"><div class="text-xs font-bold uppercase tracking-wider text-ink/50">${escapeHtml(g.name)}</div><div class="mt-2 flex items-center justify-between"><div class="font-display font-extrabold text-lg text-ink flex items-center gap-2"><span>${escapeHtml(player?.emoji || '🏅')}</span><span>${escapeHtml(player?.name || 'Joueur')}</span></div><span class="font-display font-black text-xl text-coral">${best?.score ?? '-'}</span></div></div>`;
-            }).filter(Boolean);
-            grid.innerHTML = cards.length > 0 ? cards.join('') : '<div class="col-span-full bg-white rounded-3xl p-6 text-center text-sm text-ink/50 border border-wood/70">Aucun record pour le moment.</div>';
-        }
-
-        function renderHistory() {
-            const list = document.getElementById('history-list');
-            if (state.matches.length === 0) return (list.innerHTML = '<p class="text-sm text-ink/50 text-center py-4">Aucune partie enregistrée.</p>');
-            list.innerHTML = state.matches.slice(0, 15).map(m => {
-                const game = state.games.find(g => g.id === m.gameId);
-                const isTeam = m.mode === 'team' || Array.isArray(m.teams);
-
-                if (isTeam && Array.isArray(m.teams)) {
-                    const winTeam = m.teams.find(t => t.id === m.winnerTeamId);
-                    const teamsText = m.teams.map(t => {
-                        const members = (t.playerIds || []).map(pid => {
-                            const p = state.players.find(pl => pl.id === pid);
-                            return `${escapeHtml(p?.emoji || '')} ${escapeHtml(p?.name || '')}`;
-                        }).join(', ');
-                        return `<strong>${escapeHtml(t.name)}</strong> (${members}) : <strong>${t.score}</strong>`;
-                    }).join(' · ');
-
-                    return `<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-cream/70 border border-wood/70 rounded-2xl p-4"><div class="space-y-1"><div class="flex items-center gap-2 flex-wrap"><span class="font-display font-extrabold text-base text-ink">${escapeHtml(game?.name || 'Jeu')}</span><span class="text-[11px] font-bold bg-teal-soft text-teal-dark px-2 py-0.5 rounded-full">👥 Équipe</span><span class="text-xs text-ink/50">${escapeHtml(m.date || '')}</span>${winTeam ? `<span class="text-xs font-bold bg-mustard-soft text-mustard-dark px-2 py-0.5 rounded-full">🏆 ${escapeHtml(winTeam.name)}</span>` : ''}</div><p class="text-xs text-ink/75">${teamsText}</p></div><button onclick="deleteMatch('${m.id}')" class="self-end sm:self-center p-2 rounded-xl hover:bg-coral-soft text-coral"><i data-lucide="trash-2" class="w-4 h-4"></i></button></div>`;
-                }
-
-                const winner = state.players.find(p => p.id === m.winnerId);
-                const scoresText = (m.scores || []).map(s => {
-                    const p = state.players.find(pl => pl.id === s.playerId);
-                    return `${escapeHtml(p?.emoji || '')} ${escapeHtml(p?.name || 'Joueur')} : <strong>${s.score}</strong>`;
-                }).join(' · ');
-                return `<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-cream/70 border border-wood/70 rounded-2xl p-4"><div class="space-y-1"><div class="flex items-center gap-2 flex-wrap"><span class="font-display font-extrabold text-base text-ink">${escapeHtml(game?.name || 'Jeu')}</span><span class="text-xs text-ink/50">${escapeHtml(m.date || '')}</span>${winner ? `<span class="text-xs font-bold bg-mustard-soft text-mustard-dark px-2 py-0.5 rounded-full">🏆 ${escapeHtml(winner.name)}</span>` : ''}</div><p class="text-xs text-ink/75">${scoresText}</p></div><button onclick="deleteMatch('${m.id}')" class="self-end sm:self-center p-2 rounded-xl hover:bg-coral-soft text-coral"><i data-lucide="trash-2" class="w-4 h-4"></i></button></div>`;
-            }).join('');
-        }
-
-        function showLoadingError(message) {
-            const title = document.getElementById('loading-title');
+        function showLoadingError(msg) {
+            document.getElementById('loading-spinner')?.classList.remove('animate-bounce');
+            document.getElementById('loading-title').textContent = 'Chargement bloqué';
             const detail = document.getElementById('loading-detail');
-            const spinner = document.getElementById('loading-spinner');
-            const bypassBtn = document.getElementById('loading-bypass-btn');
-
-            if (spinner) spinner.classList.remove('animate-bounce');
-            if (title) title.textContent = 'Chargement bloqué';
-            if (detail) {
-                detail.textContent = message;
-                detail.classList.remove('hidden');
-            }
-            if (bypassBtn) bypassBtn.classList.remove('hidden');
+            detail.textContent = msg;
+            detail.classList.remove('hidden');
+            document.getElementById('loading-bypass-btn').classList.remove('hidden');
         }
-
         function forceShowApp() {
             clearTimeout(loadTimeoutId);
             document.getElementById('loading-overlay').classList.add('hidden');
             renderAll();
         }
 
-        function markLoaded(key) {
-            state.loadedFlags[key] = true;
-            if (state.loadedFlags.players && state.loadedFlags.games && state.loadedFlags.matches) {
-                clearTimeout(loadTimeoutId);
-                document.getElementById('loading-overlay').classList.add('hidden');
-                renderAll();
+        window.addEventListener('error', e => {
+            const msg = `[JS] ${e.message || 'Erreur script'} (${e.filename || ''}:${e.lineno || ''})`;
+            loadErrors.push(msg);
+            setSyncStatus('error', 'Erreur script');
+            showLoadingError(loadErrors.join('\n'));
+        });
+        window.addEventListener('unhandledrejection', e => {
+            const msg = `[Promise] ${e.reason?.message || e.reason || 'Rejet non géré'}`;
+            loadErrors.push(msg);
+            setSyncStatus('error', 'Erreur script');
+            showLoadingError(loadErrors.join('\n'));
+        });
+
+        function switchTab(tab) {
+            state.activeTab = tab;
+            ['dashboard', 'new-match', 'games', 'players'].forEach(t => document.getElementById(`view-${t}`)?.classList.toggle('hidden', t !== tab));
+            if (tab === 'new-match') prepareNewMatchForm();
+        }
+
+        function renderPickers() {
+            document.getElementById('emoji-picker').innerHTML = EMOJIS.map(e => `<button type="button" onclick="selectEmoji('${e}')" class="w-8 h-8 rounded-xl ${state.selectedEmoji === e ? 'bg-teal text-white' : 'hover:bg-wood/70'}">${e}</button>`).join('');
+            document.getElementById('color-picker').innerHTML = COLORS.map(c => `<button type="button" onclick="selectColor('${c}')" style="background:${c}" class="w-6 h-6 rounded-full ${state.selectedColor === c ? 'ring-2 ring-offset-2 ring-ink' : ''}"></button>`).join('');
+        }
+        function selectEmoji(e) { state.selectedEmoji = e; renderPickers(); }
+        function selectColor(c) { state.selectedColor = c; renderPickers(); }
+
+        function setMatchMode(mode) {
+            state.matchMode = mode;
+            prepareNewMatchForm();
+        }
+        function addTeam() {
+            const idx = state.teams.length + 1;
+            state.teams.push({ id: `t_${Date.now()}`, name: `Équipe ${idx}`, color: TEAM_COLORS[(idx - 1) % TEAM_COLORS.length], playerIds: [], score: '' });
+            prepareNewMatchForm();
+        }
+        function autoBalanceTeams() {
+            const sel = [...state.selectedMatchPlayers];
+            if (sel.length < 2) return showToast('Cochez au moins 2 joueurs.', 'error');
+            state.teams.forEach(t => (t.playerIds = []));
+            sel.forEach((pid, i) => state.teams[i % state.teams.length].playerIds.push(pid));
+            prepareNewMatchForm();
+        }
+        function togglePlayerInTeam(teamId, pid) {
+            state.teams.forEach(t => { t.playerIds = t.id === teamId ? (t.playerIds.includes(pid) ? t.playerIds.filter(x => x !== pid) : [...t.playerIds, pid]) : t.playerIds.filter(x => x !== pid); });
+            renderTeamsBuilder();
+        }
+        function updateTeamName(teamId, v) { const t = state.teams.find(x => x.id === teamId); if (t) t.name = v; }
+        function updateTeamScore(teamId, v) { const t = state.teams.find(x => x.id === teamId); if (t) t.score = v; }
+        function getSelectedPlayersList() { return state.players.filter(p => state.selectedMatchPlayers.has(p.id)); }
+        function toggleMatchPlayer(id) {
+            if (state.selectedMatchPlayers.has(id)) { state.selectedMatchPlayers.delete(id); state.teams.forEach(t => t.playerIds = t.playerIds.filter(x => x !== id)); }
+            else state.selectedMatchPlayers.add(id);
+            prepareNewMatchForm();
+        }
+
+        function renderTeamsBuilder() {
+            const builder = document.getElementById('teams-builder');
+            const list = document.getElementById('teams-list');
+            const sel = getSelectedPlayersList();
+            if (state.matchMode !== 'team') return builder.classList.add('hidden');
+            builder.classList.remove('hidden');
+            list.innerHTML = state.teams.map(t => `
+                <div class="bg-cream/70 border border-wood rounded-2xl p-4 space-y-3">
+                    <div class="flex items-center gap-2">
+                        <input type="text" value="${escapeHtml(t.name)}" oninput="updateTeamName('${t.id}', this.value)" class="flex-1 bg-white border border-wood rounded-xl px-3 py-1.5 text-sm font-bold">
+                        <input type="number" step="any" value="${escapeHtml(t.score)}" placeholder="Score" oninput="updateTeamScore('${t.id}', this.value)" class="w-24 bg-white border border-wood rounded-xl px-3 py-1.5 text-right text-sm font-extrabold">
+                    </div>
+                    <div class="flex flex-wrap gap-1.5">
+                        ${sel.map(p => `<button type="button" onclick="togglePlayerInTeam('${t.id}','${p.id}')" class="px-2.5 py-1 rounded-xl text-xs font-bold border ${t.playerIds.includes(p.id) ? 'bg-teal text-white border-teal' : 'bg-white border-wood'}">${escapeHtml(p.emoji)} ${escapeHtml(p.name)}</button>`).join('')}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function prepareNewMatchForm() {
+            const dateInput = document.getElementById('match-date');
+            if (!dateInput.value) dateInput.value = new Date().toISOString().slice(0, 10);
+            const isTeam = state.matchMode === 'team';
+            document.getElementById('mode-solo-btn').className = !isTeam ? 'px-4 py-2 rounded-xl text-sm font-bold bg-white text-teal-dark shadow-sm' : 'px-4 py-2 rounded-xl text-sm font-bold text-ink/70';
+            document.getElementById('mode-team-btn').className = isTeam ? 'px-4 py-2 rounded-xl text-sm font-bold bg-white text-teal-dark shadow-sm' : 'px-4 py-2 rounded-xl text-sm font-bold text-ink/70';
+            document.getElementById('team-toolbar').classList.toggle('hidden', !isTeam);
+
+            const sel = document.getElementById('match-game-select');
+            const prev = sel.value;
+            sel.innerHTML = state.games.length ? state.games.map(g => `<option value="${g.id}">${escapeHtml(g.name)}</option>`).join('') : '<option value="">Ajoutez un jeu</option>';
+            if (prev && state.games.some(g => g.id === prev)) sel.value = prev;
+
+            document.getElementById('match-players-picker').innerHTML = state.players.map(p => {
+                const checked = state.selectedMatchPlayers.has(p.id);
+                return `<button type="button" onclick="toggleMatchPlayer('${p.id}')" class="flex items-center gap-2.5 p-3 rounded-2xl border text-left ${checked ? 'bg-teal-soft border-teal text-teal-dark font-bold' : 'bg-cream border-wood'}"><span>${escapeHtml(p.emoji)}</span><span class="text-sm truncate">${escapeHtml(p.name)}</span></button>`;
+            }).join('');
+            onMatchGameChange();
+        }
+
+        function onMatchGameChange() {
+            const game = state.games.find(g => g.id === document.getElementById('match-game-select').value);
+            const players = getSelectedPlayersList();
+            const skPanel = document.getElementById('skull-king-panel');
+            const simpleSection = document.getElementById('match-scores-section');
+            const teamsBuilder = document.getElementById('teams-builder');
+
+            if (state.matchMode === 'team') {
+                skPanel.classList.add('hidden'); simpleSection.classList.add('hidden'); renderTeamsBuilder(); return;
+            }
+            teamsBuilder.classList.add('hidden');
+            if (isSkullKingGame(game) && players.length > 0) {
+                simpleSection.classList.add('hidden'); skPanel.classList.remove('hidden');
+                if (!Object.keys(state.skullKingGrid).length) state.skullKingGrid = createEmptySkullKingGrid(players, SKULL_KING_ROUNDS);
+                if (!Object.keys(state.skullKingRoundBets).length) state.skullKingRoundBets = createEmptyRoundBets(SKULL_KING_ROUNDS);
+                renderSkullKingSection(players, true);
+            } else {
+                skPanel.classList.add('hidden');
+                simpleSection.classList.toggle('hidden', players.length === 0);
+                document.getElementById('match-scores-inputs').innerHTML = players.map(p => `<div class="flex items-center justify-between gap-3 bg-cream border border-wood rounded-2xl px-4 py-2.5"><span class="font-semibold text-sm">${escapeHtml(p.emoji)} ${escapeHtml(p.name)}</span><input type="number" step="any" data-player-id="${p.id}" placeholder="Score" class="match-score-input w-28 bg-white border border-wood rounded-xl px-3 py-2 text-right font-bold text-sm"></div>`).join('');
             }
         }
 
-        function startListeners() {
-            setSyncStatus('syncing', 'Synchro...');
-            loadErrors = [];
-
-            clearTimeout(loadTimeoutId);
-            loadTimeoutId = setTimeout(() => {
-                const pending = Object.entries(state.loadedFlags)
-                    .filter(([, loaded]) => !loaded)
-                    .map(([key]) => key);
-
-                if (pending.length > 0) {
-                    const msg = [
-                        `Délai dépassé (8s) sur : ${pending.join(', ')}`,
-                        ...(loadErrors.length ? ['', 'Erreurs reçues :', ...loadErrors] : ['', 'Aucune erreur renvoyée par Firestore (vérifie la connexion ou les règles de sécurité).'])
-                    ].join('\n');
-                    setSyncStatus('error', 'Timeout base');
-                    showLoadingError(msg);
-                }
-            }, 8000);
-
-            const onListenerError = (label, key) => (err) => {
-                const line = `[${label}] ${err.code || 'error'} : ${err.message}`;
-                loadErrors.push(line);
-                setSyncStatus('error', 'Erreur base');
-                showToast(line, 'error');
-                showLoadingError(loadErrors.join('\n'));
-                markLoaded(key);
-            };
-
-            onSnapshot(query(collection(db, 'players'), orderBy('createdAt', 'asc')), snap => {
-                state.players = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-                setSyncStatus('ok', 'Synchronisé'); markLoaded('players'); renderAll();
-            }, onListenerError('players', 'players'));
-
-            onSnapshot(query(collection(db, 'games'), orderBy('createdAt', 'asc')), snap => {
-                state.games = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-                setSyncStatus('ok', 'Synchronisé'); markLoaded('games'); renderAll();
-            }, onListenerError('games', 'games'));
-
-            onSnapshot(query(collection(db, 'matches'), orderBy('createdAt', 'desc')), snap => {
-                state.matches = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-                setSyncStatus('ok', 'Synchronisé'); markLoaded('matches'); renderAll();
-            }, onListenerError('matches', 'matches'));
+        function renderSkullKingSection(players, rebuild = true) {
+            const { totals, series } = computeSkullKingTotals(players, state.skullKingGrid, SKULL_KING_ROUNDS);
+            const ranked = [...players].sort((a, b) => (totals[b.id] ?? 0) - (totals[a.id] ?? 0));
+            document.getElementById('sk-leaderboard').innerHTML = ranked.map((p, i) => `<div class="bg-cream/70 rounded-2xl p-3.5 border ${i === 0 ? 'border-teal ring-2 ring-teal/20' : 'border-wood'}"><div class="text-[11px] font-bold text-ink/60">#${i+1}</div><div class="mt-1 flex items-center justify-between"><span class="font-extrabold text-sm truncate">${escapeHtml(p.emoji)} ${escapeHtml(p.name)}</span><span class="font-black text-xl">${totals[p.id] ?? 0}</span></div></div>`).join('');
+            const box = document.getElementById('sk-grid-container');
+            if (rebuild) {
+                box.innerHTML = renderSkullKingGridHtml(players, state.skullKingGrid, state.skullKingRoundBets, SKULL_KING_ROUNDS);
+                box.querySelectorAll('.sk-bet-inp').forEach(inp => inp.addEventListener('input', e => { state.skullKingRoundBets[Number(e.target.dataset.skBetRound)] = e.target.value; updateSkullKingBadgesDom(box, getSelectedPlayersList(), state.skullKingGrid, state.skullKingRoundBets, SKULL_KING_ROUNDS); }));
+                box.querySelectorAll('.sk-cell-inp').forEach(inp => inp.addEventListener('input', e => {
+                    const r = Number(e.target.dataset.skR), pid = e.target.dataset.skP, k = e.target.dataset.skK;
+                    state.skullKingGrid[r] ??= {}; state.skullKingGrid[r][pid] ??= { bid: "", tricks: "", bonus: "" };
+                    state.skullKingGrid[r][pid][k] = e.target.value;
+                    renderSkullKingSection(getSelectedPlayersList(), false);
+                }));
+            } else {
+                updateSkullKingBadgesDom(box, players, state.skullKingGrid, state.skullKingRoundBets, SKULL_KING_ROUNDS);
+            }
+            const labels = ['Départ', ...Array.from({ length: SKULL_KING_ROUNDS }, (_, i) => `M${i + 1}`)];
+            const datasets = players.map(p => ({ label: p.name, data: series[p.id] || [0], borderColor: p.color || '#1E6F73', tension: 0.3 }));
+            const ctx = document.getElementById('skRaceChart');
+            if (!skRaceChartInstance) skRaceChartInstance = new Chart(ctx, { type: 'line', data: { labels, datasets }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } } });
+            else { skRaceChartInstance.data.labels = labels; skRaceChartInstance.data.datasets = datasets; skRaceChartInstance.update(); }
+        }
+        function resetSkullKingGrid() {
+            const p = getSelectedPlayersList();
+            state.skullKingGrid = createEmptySkullKingGrid(p, SKULL_KING_ROUNDS);
+            state.skullKingRoundBets = createEmptyRoundBets(SKULL_KING_ROUNDS);
+            renderSkullKingSection(p, true);
         }
 
-        Object.assign(window, {
-            switchTab, openNewMatch, openQuickAddGame, onMatchGameChange,
-            setMatchMode, addTeam, autoBalanceTeams, togglePlayerInTeam, updateTeamName, updateTeamScore,
-            toggleMatchPlayer, updateMatchLiveWinner, saveMatch, deleteMatch,
-            resetSkullKingGrid, forceShowApp,
-            askAIForGameRules, saveGame, editGame, resetGameForm, deleteGame,
-            savePlayer, editPlayer, resetPlayerForm, deletePlayer,
-            selectEmoji, selectColor, closeConfirmModal
-        });
+        function computePlayerStats() {
+            const map = new Map(state.players.map(p => [p.id, { player: p, played: 0, wins: 0, teamWins: 0, teamLosses: 0, losses: 0, rate: 0 }]));
+            state.matches.forEach(m => {
+                const isTeam = m.mode === 'team' || Array.isArray(m.teams);
+                const participants = new Set((m.scores || []).map(s => s.playerId));
+                if (isTeam) (m.teams || []).forEach(t => (t.playerIds || []).forEach(pid => participants.add(pid)));
+                const winners = new Set(Array.isArray(m.winnerIds) && m.winnerIds.length ? m.winnerIds : (m.winnerId ? [m.winnerId] : []));
+                const losers = new Set(Array.isArray(m.loserIds) && m.loserIds.length ? m.loserIds : Array.from(participants).filter(pid => !winners.has(pid)));
+                participants.forEach(pid => {
+                    const row = map.get(pid); if (!row) return;
+                    row.played++;
+                    if (winners.has(pid)) { row.wins++; if (isTeam) row.teamWins++; }
+                    if (losers.has(pid)) { row.losses++; if (isTeam) row.teamLosses++; }
+                });
+            });
+            return Array.from(map.values()).map(r => ({ ...r, rate: r.played ? Math.round((r.wins / r.played) * 100) : 0 })).sort((a, b) => b.wins - a.wins || b.rate - a.rate);
+        }
+
+        function renderAll() {
+            const stats = computePlayerStats();
+            document.getElementById('kpi-matches').textContent = state.matches.length;
+            document.getElementById('kpi-games').textContent = state.games.length;
+            const champ = stats[0];
+            document.getElementById('kpi-champion').innerHTML = champ && champ.wins ? `<span class="text-3xl">${escapeHtml(champ.player.emoji)}</span><div><div class="font-display font-extrabold text-2xl">${escapeHtml(champ.player.name)}</div><div class="text-sm text-teal-soft">${champ.wins} victoires (${champ.rate}%)</div></div>` : `<span class="text-3xl">👑</span><div><div class="font-display font-extrabold text-2xl">Aucun</div><div class="text-sm text-teal-soft">Première partie !</div></div>`;
+
+            const bestTeam = [...stats].filter(s => s.teamWins > 0).sort((a,b) => b.teamWins - a.teamWins)[0];
+            const anchor = [...stats].filter(s => s.teamLosses > 0).sort((a,b) => b.teamLosses - a.teamLosses)[0];
+            const jinxed = [...stats].filter(s => s.losses > 0).sort((a,b) => b.losses - a.losses)[0];
+            const grinder = [...stats].filter(s => s.played > 0).sort((a,b) => b.played - a.played)[0];
+            const awards = [
+                ['🤝 Meilleur joueur en équipe', bestTeam, bestTeam ? `${bestTeam.teamWins} victoires équipe` : '—'],
+                ['⚓ Ancre de l’équipe', anchor, anchor ? `${anchor.teamLosses} défaites équipe` : '—'],
+                ['🌧️ Poissard officiel', jinxed, jinxed ? `${jinxed.losses} défaites` : '—'],
+                ['🔋 Infatigable', grinder, grinder ? `${grinder.played} parties` : '—'],
+            ];
+            document.getElementById('fun-awards-grid').innerHTML = awards.map(([lbl, r, sub]) => `<div class="bg-white rounded-3xl p-4 border border-wood/70 card-shadow"><div class="text-[11px] font-extrabold text-ink/60">${lbl}</div><div class="font-display font-extrabold text-lg mt-1">${r ? `${escapeHtml(r.player.emoji)} ${escapeHtml(r.player.name)}` : '👻 Personne'}</div><div class="text-xs text-ink/70">${sub}</div></div>`).join('');
+
+            document.getElementById('leaderboard-body').innerHTML = stats.map((r, i) => `<tr><td class="py-3 pr-2 font-bold">${i+1}</td><td class="py-3 px-2 font-bold">${escapeHtml(r.player.emoji)} ${escapeHtml(r.player.name)}</td><td class="py-3 px-2 text-center font-extrabold text-teal-dark">${r.wins}</td><td class="py-3 px-2 text-center text-teal">${r.teamWins}</td><td class="py-3 px-2 text-center text-coral">${r.losses}</td><td class="py-3 pl-2 text-right">${r.rate}%</td></tr>`).join('');
+            document.getElementById('players-list-grid').innerHTML = state.players.map(p => `<div class="bg-white rounded-3xl p-5 border border-wood/70 flex items-center justify-between"><div class="flex items-center gap-3"><span class="text-2xl">${escapeHtml(p.emoji)}</span><span class="font-display font-extrabold text-lg">${escapeHtml(p.name)}</span></div><button onclick="deletePlayer('${p.id}')" class="text-coral text-xs font-bold">Supprimer</button></div>`).join('');
+            document.getElementById('games-list-grid').innerHTML = state.games.map(g => `<div class="bg-white rounded-3xl p-5 border border-wood/70 space-y-2"><div class="flex justify-between"><h4 class="font-display font-extrabold text-lg">${escapeHtml(g.name)}</h4><span class="text-xs font-bold px-2 py-0.5 rounded-full bg-mustard-soft">${g.winCondition === 'low' ? 'Score bas' : 'Score haut'}</span></div><p class="text-sm text-ink/70">${escapeHtml(g.rules || '')}</p><button onclick="deleteGame('${g.id}')" class="text-coral text-xs font-bold">Supprimer</button></div>`).join('');
+            document.getElementById('records-grid').innerHTML = state.games.map(g => {
+                const ms = state.matches.filter(m => m.gameId === g.id); if (!ms.length) return '';
+                const winLow = g.winCondition === 'low'; let best = null;
+                ms.forEach(m => (m.scores||[]).forEach(s => { if (!best || (winLow ? s.score < best.score : s.score > best.score)) best = s; }));
+                const pl = state.players.find(p => p.id === best?.playerId);
+                return `<div class="bg-white rounded-3xl p-5 border border-wood/70"><div class="text-xs font-bold text-ink/50">${escapeHtml(g.name)}</div><div class="mt-2 flex justify-between font-display font-extrabold text-lg"><span>${escapeHtml(pl?.emoji||'🏅')} ${escapeHtml(pl?.name||'')}</span><span class="text-coral">${best?.score ?? '-'}</span></div></div>`;
+            }).join('');
+            document.getElementById('history-list').innerHTML = state.matches.slice(0, 15).map(m => {
+                const g = state.games.find(x => x.id === m.gameId);
+                const body = (m.mode === 'team' && Array.isArray(m.teams))
+                    ? m.teams.map(t => `<strong>${escapeHtml(t.name)}</strong>: ${t.score}`).join(' · ')
+                    : (m.scores||[]).map(s => `${escapeHtml(state.players.find(p=>p.id===s.playerId)?.name||'')} : <strong>${s.score}</strong>`).join(' · ');
+                return `<div class="flex items-center justify-between bg-cream/70 border border-wood/70 rounded-2xl p-4"><div><span class="font-display font-extrabold">${escapeHtml(g?.name||'Jeu')}</span> <span class="text-xs text-ink/50">${escapeHtml(m.date||'')}</span><div class="text-xs mt-1">${body}</div></div><button onclick="deleteMatch('${m.id}')" class="text-coral text-xs font-bold">Supprimer</button></div>`;
+            }).join('');
+
+            const active = stats.filter(s => s.wins > 0);
+            const canvas = document.getElementById('winsChart');
+            if (winsChartInstance) { winsChartInstance.destroy(); winsChartInstance = null; }
+            document.getElementById('chart-empty').classList.toggle('hidden', active.length > 0);
+            canvas.classList.toggle('hidden', active.length === 0);
+            if (active.length) winsChartInstance = new Chart(canvas, { type: 'doughnut', data: { labels: active.map(s => s.player.name), datasets: [{ data: active.map(s => s.wins), backgroundColor: active.map(s => s.player.color || '#1E6F73') }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } } });
+            if (state.activeTab === 'new-match') prepareNewMatchForm();
+            lucide.createIcons();
+        }
+
+        async function savePlayer() { const name = document.getElementById('player-name-input').value.trim(); if (!name) return showToast('Prénom requis', 'error'); await addDoc(collection(db, 'players'), { name, emoji: state.selectedEmoji, color: state.selectedColor, createdAt: Date.now() }); document.getElementById('player-name-input').value = ''; }
+        async function deletePlayer(id) { await deleteDoc(doc(db, 'players', id)); }
+        async function askAIForGameRules() {
+            const gameName = document.getElementById('game-name-input').value.trim(); if (!gameName) return showToast('Nom du jeu requis', 'error');
+            try {
+                const res = await fetch(AI_WORKER_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ gameName }) });
+                const data = await res.json();
+                if (data.winCondition) document.getElementById('game-win-condition').value = data.winCondition;
+                if (data.rules) document.getElementById('game-rules-input').value = data.rules;
+            } catch { showToast('Erreur IA', 'error'); }
+        }
+        async function saveGame() { const name = document.getElementById('game-name-input').value.trim(); if (!name) return showToast('Nom requis', 'error'); await addDoc(collection(db, 'games'), { name, winCondition: document.getElementById('game-win-condition').value, rules: document.getElementById('game-rules-input').value.trim(), createdAt: Date.now() }); document.getElementById('game-name-input').value = ''; }
+        async function deleteGame(id) { await deleteDoc(doc(db, 'games', id)); }
+        async function deleteMatch(id) { await deleteDoc(doc(db, 'matches', id)); }
+
+        async function saveMatch() {
+            const game = state.games.find(g => g.id === document.getElementById('match-game-select').value);
+            const players = getSelectedPlayersList();
+            if (!game || players.length < 2) return showToast('Jeu et >= 2 joueurs requis', 'error');
+            const winLow = game.winCondition === 'low';
+            const date = document.getElementById('match-date').value || new Date().toISOString().slice(0, 10);
+            let payload = { gameId: game.id, date, createdAt: Date.now() };
+            if (state.matchMode === 'team') {
+                const valid = state.teams.filter(t => t.playerIds.length).map(t => ({ ...t, score: parseFloat(t.score) }));
+                if (valid.length < 2 || valid.some(t => Number.isNaN(t.score))) return showToast('Équipes et scores requis', 'error');
+                const sorted = [...valid].sort((a,b) => winLow ? a.score - b.score : b.score - a.score);
+                payload = { ...payload, mode: 'team', teams: valid, winnerTeamId: sorted[0].id, winnerIds: sorted[0].playerIds, loserIds: valid.filter(t => t.id !== sorted[0].id).flatMap(t => t.playerIds), scores: valid.flatMap(t => t.playerIds.map(pid => ({ playerId: pid, score: t.score }))) };
+            } else {
+                let scores = isSkullKingGame(game) ? players.map(p => ({ playerId: p.id, score: computeSkullKingTotals(players, state.skullKingGrid, SKULL_KING_ROUNDS).totals[p.id] ?? 0 })) : Array.from(document.querySelectorAll('.match-score-input')).map(i => ({ playerId: i.dataset.playerId, score: parseFloat(i.value) }));
+                if (scores.some(s => Number.isNaN(s.score))) return showToast('Scores requis', 'error');
+                const sorted = [...scores].sort((a,b) => winLow ? a.score - b.score : b.score - a.score);
+                payload = { ...payload, mode: 'solo', scores, winnerId: sorted[0].playerId, winnerIds: [sorted[0].playerId], loserIds: sorted.slice(1).map(s => s.playerId) };
+            }
+            await addDoc(collection(db, 'matches'), payload);
+            state.selectedMatchPlayers.clear(); state.skullKingGrid = {}; state.skullKingRoundBets = {};
+            switchTab('dashboard');
+        }
+
+        Object.assign(window, { switchTab, openNewMatch: () => switchTab('new-match'), onMatchGameChange, setMatchMode, addTeam, autoBalanceTeams, togglePlayerInTeam, updateTeamName, updateTeamScore, toggleMatchPlayer, resetSkullKingGrid, forceShowApp, askAIForGameRules, saveGame, deleteGame, savePlayer, deletePlayer, deleteMatch, selectEmoji, selectColor });
 
         renderPickers();
         switchTab('dashboard');
-        startListeners();
         lucide.createIcons();
+
+        const db = getFirestore(initializeApp(firebaseConfig));
+        function markLoaded(key) {
+            state.loadedFlags[key] = true;
+            if (state.loadedFlags.players && state.loadedFlags.games && state.loadedFlags.matches) forceShowApp();
+        }
+        loadTimeoutId = setTimeout(() => {
+            const pending = Object.entries(state.loadedFlags).filter(([,v])=>!v).map(([k])=>k);
+            if (pending.length) { setSyncStatus('error', 'Timeout'); showLoadingError(`Délai dépassé (6s) sur : ${pending.join(', ')}\n${loadErrors.join('\n')}`); }
+        }, 6000);
+        const onErr = (k) => e => { loadErrors.push(`[${k}] ${e.code||''} ${e.message}`); setSyncStatus('error', 'Erreur base'); showLoadingError(loadErrors.join('\n')); markLoaded(k); };
+        onSnapshot(query(collection(db, 'players'), orderBy('createdAt', 'asc')), s => { state.players = s.docs.map(d=>({id:d.id,...d.data()})); setSyncStatus('ok','Synchronisé'); markLoaded('players'); renderAll(); }, onErr('players'));
+        onSnapshot(query(collection(db, 'games'), orderBy('createdAt', 'asc')), s => { state.games = s.docs.map(d=>({id:d.id,...d.data()})); setSyncStatus('ok','Synchronisé'); markLoaded('games'); renderAll(); }, onErr('games'));
+        onSnapshot(query(collection(db, 'matches'), orderBy('createdAt', 'desc')), s => { state.matches = s.docs.map(d=>({id:d.id,...d.data()})); setSyncStatus('ok','Synchronisé'); markLoaded('matches'); renderAll(); }, onErr('matches'));
     </script>
 </body>
 </html>
