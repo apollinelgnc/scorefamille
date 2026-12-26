@@ -593,28 +593,86 @@
         async function deleteGame(id) { await deleteDoc(doc(db, 'games', id)); }
         async function deleteMatch(id) { await deleteDoc(doc(db, 'matches', id)); }
 
-        async function saveMatch() {
-            const game = state.games.find(g => g.id === document.getElementById('match-game-select').value);
-            const players = getSelectedPlayersList();
-            if (!game || players.length < 2) return showToast('Jeu et >= 2 joueurs requis', 'error');
-            const winLow = game.winCondition === 'low';
-            const date = document.getElementById('match-date').value || new Date().toISOString().slice(0, 10);
-            let payload = { gameId: game.id, date, createdAt: Date.now() };
-            if (state.matchMode === 'team') {
-                const valid = state.teams.filter(t => t.playerIds.length).map(t => ({ ...t, score: parseFloat(t.score) }));
-                if (valid.length < 2 || valid.some(t => Number.isNaN(t.score))) return showToast('Équipes et scores requis', 'error');
-                const sorted = [...valid].sort((a,b) => winLow ? a.score - b.score : b.score - a.score);
-                payload = { ...payload, mode: 'team', teams: valid, winnerTeamId: sorted[0].id, winnerIds: sorted[0].playerIds, loserIds: valid.filter(t => t.id !== sorted[0].id).flatMap(t => t.playerIds), scores: valid.flatMap(t => t.playerIds.map(pid => ({ playerId: pid, score: t.score }))) };
+async function saveMatch() {
+    try {
+        const selectEl = document.getElementById('match-game-select');
+        const game = state.games.find(g => g.id === selectEl?.value);
+        const players = getSelectedPlayersList();
+
+        if (!game) return showToast('Sélectionnez un jeu.', 'error');
+        if (players.length < 2) return showToast('Sélectionnez au moins 2 joueurs.', 'error');
+
+        const winLow = game.winCondition === 'low';
+        const date = document.getElementById('match-date')?.value || new Date().toISOString().slice(0, 10);
+        let payload = { gameId: game.id, date, createdAt: Date.now() };
+
+        if (state.matchMode === 'team') {
+            const valid = (state.teams || [])
+                .filter(t => Array.isArray(t.playerIds) && t.playerIds.length > 0)
+                .map(t => ({ ...t, score: parseFloat(t.score) }));
+
+            if (valid.length < 2) return showToast('Assignez des joueurs à au moins 2 équipes.', 'error');
+            if (valid.some(t => Number.isNaN(t.score))) return showToast('Saisissez le score de chaque équipe.', 'error');
+
+            const sorted = [...valid].sort((a, b) => winLow ? a.score - b.score : b.score - a.score);
+            const winnerTeam = sorted[0];
+            const loserIds = valid.filter(t => t.id !== winnerTeam.id).flatMap(t => t.playerIds);
+
+            payload = {
+                ...payload,
+                mode: 'team',
+                teams: valid.map(t => ({
+                    id: t.id,
+                    name: (t.name || 'Équipe').trim(),
+                    color: t.color || '#1E6F73',
+                    playerIds: t.playerIds,
+                    score: t.score
+                })),
+                winnerTeamId: winnerTeam.id,
+                winnerId: winnerTeam.playerIds[0] || null,
+                winnerIds: winnerTeam.playerIds,
+                loserIds,
+                scores: valid.flatMap(t => t.playerIds.map(pid => ({ playerId: pid, score: t.score })))
+            };
+        } else {
+            let scores = [];
+            if (isSkullKingGame(game)) {
+                const { totals } = computeSkullKingTotals(players, state.skullKingGrid, SKULL_KING_ROUNDS);
+                scores = players.map(p => ({ playerId: p.id, score: Number(totals[p.id] ?? 0) }));
             } else {
-                let scores = isSkullKingGame(game) ? players.map(p => ({ playerId: p.id, score: computeSkullKingTotals(players, state.skullKingGrid, SKULL_KING_ROUNDS).totals[p.id] ?? 0 })) : Array.from(document.querySelectorAll('.match-score-input')).map(i => ({ playerId: i.dataset.playerId, score: parseFloat(i.value) }));
-                if (scores.some(s => Number.isNaN(s.score))) return showToast('Scores requis', 'error');
-                const sorted = [...scores].sort((a,b) => winLow ? a.score - b.score : b.score - a.score);
-                payload = { ...payload, mode: 'solo', scores, winnerId: sorted[0].playerId, winnerIds: [sorted[0].playerId], loserIds: sorted.slice(1).map(s => s.playerId) };
+                scores = Array.from(document.querySelectorAll('.match-score-input')).map(inp => ({
+                    playerId: inp.dataset.playerId,
+                    score: parseFloat(inp.value)
+                }));
+                if (scores.some(s => Number.isNaN(s.score))) {
+                    return showToast('Saisissez tous les scores.', 'error');
+                }
             }
-            await addDoc(collection(db, 'matches'), payload);
-            state.selectedMatchPlayers.clear(); state.skullKingGrid = {}; state.skullKingRoundBets = {};
-            switchTab('dashboard');
+
+            const sorted = [...scores].sort((a, b) => winLow ? a.score - b.score : b.score - a.score);
+            payload = {
+                ...payload,
+                mode: 'solo',
+                scores,
+                winnerId: sorted[0].playerId,
+                winnerIds: [sorted[0].playerId],
+                loserIds: sorted.slice(1).map(s => s.playerId),
+                roundsGrid: isSkullKingGame(game) ? state.skullKingGrid : null,
+                roundBets: isSkullKingGame(game) ? state.skullKingRoundBets : null
+            };
         }
+
+        await addDoc(collection(db, 'matches'), payload);
+        state.selectedMatchPlayers.clear();
+        state.skullKingGrid = {};
+        state.skullKingRoundBets = {};
+        showToast('Partie enregistrée !');
+        switchTab('dashboard');
+    } catch (err) {
+        console.error('saveMatch error:', err);
+        showToast(`Erreur enregistrement : ${err?.code || err?.message || err}`, 'error');
+    }
+}
 
         Object.assign(window, { switchTab, openNewMatch: () => switchTab('new-match'), onMatchGameChange, setMatchMode, addTeam, autoBalanceTeams, togglePlayerInTeam, updateTeamName, updateTeamScore, toggleMatchPlayer, resetSkullKingGrid, forceShowApp, askAIForGameRules, saveGame, deleteGame, savePlayer, deletePlayer, deleteMatch, selectEmoji, selectColor });
 
