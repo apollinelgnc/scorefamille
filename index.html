@@ -1,0 +1,1447 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ScoreFamille — Nos soirées jeux</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Nunito & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Nunito', 'sans-serif'],
+                    },
+                    colors: {
+                        cream: '#FAF6F0',
+                        wood: '#F0E6D8',
+                        teal: {
+                            DEFAULT: '#1E6F73',
+                            light: '#2A8D92',
+                            dark: '#145154',
+                            soft: '#E3F1F1'
+                        },
+                        coral: {
+                            DEFAULT: '#E76F51',
+                            light: '#F08A70',
+                            soft: '#FDECE8'
+                        },
+                        mustard: {
+                            DEFAULT: '#E9C46A',
+                            dark: '#C99E35',
+                            soft: '#FCF5E1'
+                        },
+                        ink: '#2B2D42'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #FAF6F0;
+            color: #2B2D42;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .font-display { font-family: 'Nunito', sans-serif; }
+        .card-shadow {
+            box-shadow: 0 4px 20px -2px rgba(43, 45, 66, 0.06), 0 2px 6px -1px rgba(43, 45, 66, 0.03);
+        }
+        .fade-in {
+            animation: fadeIn 0.25s ease-out forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #FAF6F0; }
+        ::-webkit-scrollbar-thumb { background: #D8CFC2; border-radius: 99px; }
+        ::-webkit-scrollbar-thumb:hover { background: #BDB1A1; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col pb-24 md:pb-8">
+
+    <!-- En-tête de l'application -->
+    <header class="sticky top-0 z-30 bg-cream/90 backdrop-blur-md border-b border-wood">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 sm:h-20 flex items-center justify-between gap-4">
+            <!-- Logo -->
+            <div class="flex items-center gap-2.5 cursor-pointer" onclick="switchTab('dashboard')">
+                <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-teal flex items-center justify-center text-white shadow-sm">
+                    <span class="text-xl sm:text-2xl">🎲</span>
+                </div>
+                <div>
+                    <h1 class="font-display font-extrabold text-xl sm:text-2xl text-teal-dark leading-none tracking-tight">ScoreFamille</h1>
+                    <p class="text-[11px] sm:text-xs font-medium text-ink/60 hidden sm:block">Nos soirées jeux de société</p>
+                </div>
+            </div>
+
+            <!-- Navigation Desktop -->
+            <nav class="hidden md:flex items-center gap-1.5 bg-wood/60 p-1.5 rounded-2xl">
+                <button data-tab="dashboard" class="nav-btn px-4 py-2 rounded-xl text-sm font-semibold transition-all flex items-center gap-2">
+                    <i data-lucide="layout-dashboard" class="w-4 h-4"></i> Tableau de bord
+                </button>
+                <button data-tab="games" class="nav-btn px-4 py-2 rounded-xl text-sm font-semibold transition-all flex items-center gap-2">
+                    <i data-lucide="dices" class="w-4 h-4"></i> Jeux
+                </button>
+                <button data-tab="players" class="nav-btn px-4 py-2 rounded-xl text-sm font-semibold transition-all flex items-center gap-2">
+                    <i data-lucide="users" class="w-4 h-4"></i> Joueurs
+                </button>
+            </nav>
+
+            <!-- Bouton d'action principal -->
+            <div class="flex items-center gap-2">
+                <span id="sync-status" class="hidden sm:inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-full bg-wood/70 text-ink/70" title="Statut de sauvegarde">
+                    <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse" id="sync-dot"></span>
+                    <span id="sync-text">Connexion...</span>
+                </span>
+                <button onclick="openNewMatch()" class="bg-coral hover:bg-coral-light active:scale-95 text-white font-display font-bold px-4 py-2.5 rounded-2xl shadow-sm transition-all flex items-center gap-2 text-sm sm:text-base">
+                    <i data-lucide="plus-circle" class="w-5 h-5"></i>
+                    <span class="hidden sm:inline">Nouvelle partie</span>
+                    <span class="sm:hidden">Partie</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Contenu Principal -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 pt-6 sm:pt-8">
+        <!-- Bannière de chargement initial -->
+        <div id="loading-overlay" class="flex flex-col items-center justify-center py-20 text-center">
+            <div class="w-14 h-14 rounded-2xl bg-teal-soft text-teal flex items-center justify-center mb-4 animate-bounce">
+                <i data-lucide="dices" class="w-7 h-7"></i>
+            </div>
+            <p class="font-display font-bold text-lg text-ink/80">Chargement de la table de jeu...</p>
+        </div>
+
+        <!-- VUE 1: TABLEAU DE BORD -->
+        <section id="view-dashboard" class="hidden fade-in space-y-6 sm:space-y-8">
+            <!-- Cartes KPI -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <!-- Grand Champion -->
+                <div class="bg-gradient-to-br from-teal to-teal-dark text-white rounded-3xl p-5 sm:p-6 card-shadow relative overflow-hidden">
+                    <div class="absolute -right-4 -top-4 text-7xl opacity-15 select-none">🏆</div>
+                    <p class="text-teal-soft text-xs font-bold uppercase tracking-wider mb-2 flex items-center gap-1.5">
+                        <i data-lucide="crown" class="w-4 h-4 text-mustard"></i> Grand Champion
+                    </p>
+                    <div id="kpi-champion" class="flex items-center gap-3 mt-1">
+                        <span class="text-3xl">👑</span>
+                        <div>
+                            <div class="font-display font-extrabold text-2xl leading-tight">Aucun</div>
+                            <div class="text-sm text-teal-soft/90">Jouez votre première partie !</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Total Parties -->
+                <div class="bg-white rounded-3xl p-5 sm:p-6 card-shadow border border-wood/70 flex flex-col justify-between">
+                    <p class="text-ink/50 text-xs font-bold uppercase tracking-wider flex items-center gap-1.5">
+                        <i data-lucide="trophy" class="w-4 h-4 text-coral"></i> Parties jouées
+                    </p>
+                    <div class="flex items-end justify-between mt-3">
+                        <span id="kpi-matches" class="font-display font-black text-4xl text-ink leading-none">0</span>
+                        <span class="text-xs font-semibold bg-coral-soft text-coral px-2.5 py-1 rounded-full">En famille</span>
+                    </div>
+                </div>
+
+                <!-- Total Jeux -->
+                <div class="bg-white rounded-3xl p-5 sm:p-6 card-shadow border border-wood/70 flex flex-col justify-between">
+                    <p class="text-ink/50 text-xs font-bold uppercase tracking-wider flex items-center gap-1.5">
+                        <i data-lucide="library" class="w-4 h-4 text-mustard-dark"></i> Ludothèque
+                    </p>
+                    <div class="flex items-end justify-between mt-3">
+                        <span id="kpi-games" class="font-display font-black text-4xl text-ink leading-none">0</span>
+                        <button onclick="switchTab('games')" class="text-xs font-semibold bg-mustard-soft text-mustard-dark hover:bg-mustard/40 px-2.5 py-1 rounded-full transition-colors">
+                            Voir les jeux →
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Classement & Graphique -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- Graphique Chart.js -->
+                <div class="lg:col-span-5 bg-white rounded-3xl p-5 sm:p-6 card-shadow border border-wood/70 flex flex-col">
+                    <div class="flex items-center justify-between mb-4">
+                        <h2 class="font-display font-extrabold text-lg text-ink flex items-center gap-2">
+                            <i data-lucide="bar-chart-3" class="w-5 h-5 text-teal"></i> Victoires par joueur
+                        </h2>
+                    </div>
+                    <div class="relative flex-1 min-h-[240px] flex items-center justify-center">
+                        <canvas id="winsChart"></canvas>
+                        <p id="chart-empty" class="hidden text-sm text-ink/50 text-center">Aucune victoire enregistrée pour l'instant.</p>
+                    </div>
+                </div>
+
+                <!-- Tableau de classement général -->
+                <div class="lg:col-span-7 bg-white rounded-3xl p-5 sm:p-6 card-shadow border border-wood/70">
+                    <div class="flex items-center justify-between mb-4">
+                        <h2 class="font-display font-extrabold text-lg text-ink flex items-center gap-2">
+                            <i data-lucide="medal" class="w-5 h-5 text-mustard-dark"></i> Classement général
+                        </h2>
+                        <span class="text-xs font-medium text-ink/50">Trié par victoires</span>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="text-[11px] uppercase tracking-wider text-ink/50 border-b border-wood">
+                                    <th class="pb-3 pr-2">#</th>
+                                    <th class="pb-3 px-2">Joueur</th>
+                                    <th class="pb-3 px-2 text-center">Victoires</th>
+                                    <th class="pb-3 px-2 text-center">Parties</th>
+                                    <th class="pb-3 pl-2 text-right">Taux</th>
+                                </tr>
+                            </thead>
+                            <tbody id="leaderboard-body" class="divide-y divide-wood/60 text-sm">
+                                <!-- Rempli dynamiquement -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Records par jeu -->
+            <div class="space-y-4">
+                <div class="flex items-center justify-between">
+                    <h2 class="font-display font-extrabold text-xl text-ink flex items-center gap-2">
+                        <i data-lucide="award" class="w-6 h-6 text-coral"></i> Records par jeu
+                    </h2>
+                    <button onclick="switchTab('games')" class="text-sm font-semibold text-teal hover:underline">Gérer les jeux</button>
+                </div>
+                <div id="records-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <!-- Rempli dynamiquement -->
+                </div>
+            </div>
+
+            <!-- Historique récent -->
+            <div class="bg-white rounded-3xl p-5 sm:p-6 card-shadow border border-wood/70">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="font-display font-extrabold text-xl text-ink flex items-center gap-2">
+                        <i data-lucide="history" class="w-5 h-5 text-teal"></i> Dernières parties
+                    </h2>
+                </div>
+                <div id="history-list" class="space-y-3">
+                    <!-- Rempli dynamiquement -->
+                </div>
+            </div>
+        </section>
+
+        <!-- VUE 2: AJOUT RAPIDE D'UNE PARTIE -->
+        <section id="view-new-match" class="hidden fade-in max-w-2xl mx-auto">
+            <div class="bg-white rounded-3xl p-5 sm:p-8 card-shadow border border-wood/70 space-y-6">
+                <div class="flex items-center justify-between border-b border-wood pb-4">
+                    <div>
+                        <h2 class="font-display font-extrabold text-2xl text-ink">Nouvelle partie</h2>
+                        <p class="text-sm text-ink/60">Enregistrez les scores en quelques secondes</p>
+                    </div>
+                    <button onclick="switchTab('dashboard')" class="p-2 rounded-xl hover:bg-wood/60 text-ink/60 transition-colors" title="Fermer">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+
+                <!-- Étape 1 : Choix du jeu et date -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div class="sm:col-span-2">
+                        <div class="flex items-center justify-between mb-1.5">
+                            <label for="match-game-select" class="block text-sm font-bold text-ink">Jeu joué *</label>
+                            <button type="button" onclick="openQuickAddGame()" class="text-xs font-bold text-teal hover:underline flex items-center gap-1">
+                                <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> + Ajouter un jeu
+                            </button>
+                        </div>
+                        <select id="match-game-select" onchange="onMatchGameChange()" class="w-full bg-cream border border-wood rounded-2xl px-4 py-3 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-teal transition-all">
+                            <!-- Rempli dynamiquement -->
+                        </select>
+                    </div>
+                    <div>
+                        <label for="match-date" class="block text-sm font-bold text-ink mb-1.5">Date</label>
+                        <input type="date" id="match-date" class="w-full bg-cream border border-wood rounded-2xl px-4 py-3 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-teal transition-all">
+                    </div>
+                </div>
+
+                <!-- Rappel des règles du jeu (IA) -->
+                <div id="match-game-rules-box" class="hidden bg-teal-soft/70 border border-teal/20 rounded-2xl p-4 space-y-1.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-xs font-bold uppercase tracking-wider text-teal flex items-center gap-1.5">
+                            <i data-lucide="book-open" class="w-3.5 h-3.5"></i> Rappel des scores
+                        </span>
+                        <span id="match-game-win-badge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-white text-teal-dark border border-teal/20"></span>
+                    </div>
+                    <p id="match-game-rules-text" class="text-sm text-ink/80 leading-relaxed whitespace-pre-line"></p>
+                </div>
+
+                <!-- Étape 2 : Sélection des joueurs -->
+                <div>
+                    <div class="flex items-center justify-between mb-2">
+                        <label class="text-sm font-bold text-ink">Participants *</label>
+                        <span class="text-xs text-ink/50">Cochez les joueurs présents</span>
+                    </div>
+                    <div id="match-players-picker" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                        <!-- Rempli dynamiquement -->
+                    </div>
+                </div>
+
+                <!-- Étape 3 : Saisie des scores -->
+                <div id="match-scores-section" class="hidden space-y-3 pt-2 border-t border-wood">
+                    <div class="flex items-center justify-between">
+                        <label class="text-sm font-bold text-ink">Scores finaux *</label>
+                        <span id="match-live-winner" class="text-xs font-bold text-coral"></span>
+                    </div>
+                    <div id="match-scores-inputs" class="space-y-2.5">
+                        <!-- Rempli dynamiquement -->
+                    </div>
+                </div>
+
+                <!-- Bouton de sauvegarde -->
+                <div class="pt-2 flex flex-col sm:flex-row gap-3">
+                    <button type="button" onclick="saveMatch()" id="btn-save-match" class="flex-1 bg-coral hover:bg-coral-light active:scale-[0.98] text-white font-display font-extrabold py-3.5 px-6 rounded-2xl shadow-sm transition-all flex items-center justify-center gap-2 text-base">
+                        <i data-lucide="check-circle-2" class="w-5 h-5"></i> Enregistrer la partie
+                    </button>
+                    <button type="button" onclick="switchTab('dashboard')" class="sm:w-auto px-6 py-3.5 rounded-2xl bg-wood/60 hover:bg-wood text-ink/80 font-bold text-sm transition-colors">
+                        Annuler
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- VUE 3: LUDOTHÈQUE (JEUX + IA) -->
+        <section id="view-games" class="hidden fade-in space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <h2 class="font-display font-extrabold text-2xl sm:text-3xl text-ink">Ludothèque familiale</h2>
+                    <p class="text-sm text-ink/60">Ajoutez un jeu et laissez l'IA vous rappeler comment compter les points</p>
+                </div>
+            </div>
+
+            <!-- Formulaire d'ajout de jeu avec IA -->
+            <div class="bg-white rounded-3xl p-5 sm:p-6 card-shadow border border-wood/70 space-y-4">
+                <div class="flex items-center gap-2">
+                    <div class="w-8 h-8 rounded-xl bg-mustard-soft text-mustard-dark flex items-center justify-center">
+                        <i data-lucide="sparkles" class="w-4 h-4"></i>
+                    </div>
+                    <h3 id="game-form-title" class="font-display font-extrabold text-lg text-ink">Ajouter un jeu</h3>
+                </div>
+
+                <input type="hidden" id="edit-game-id" value="">
+
+                <div class="flex flex-col sm:flex-row gap-3">
+                    <input type="text" id="game-name-input" placeholder="Ex : Skyjo, Catan, 7 Wonders, Les Aventuriers du Rail..." class="flex-1 bg-cream border border-wood rounded-2xl px-4 py-3 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-teal transition-all">
+                    <button type="button" id="btn-ask-ai" onclick="askAIForGameRules()" class="bg-teal hover:bg-teal-light active:scale-95 text-white font-display font-bold px-5 py-3 rounded-2xl shadow-sm transition-all flex items-center justify-center gap-2 text-sm whitespace-nowrap">
+                        <i data-lucide="sparkles" class="w-4 h-4"></i>
+                        <span>Demander à l'IA</span>
+                    </button>
+                </div>
+
+                <!-- État de chargement IA -->
+                <div id="ai-loading" class="hidden flex items-center gap-3 bg-teal-soft/60 text-teal-dark px-4 py-3 rounded-2xl text-sm font-medium">
+                    <svg class="animate-spin h-4 w-4 text-teal" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
+                    </svg>
+                    <span>L'IA prépare les règles de comptage des scores...</span>
+                </div>
+
+                <!-- Type de victoire & Règles -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-1">
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-ink/60 mb-1.5">Condition de victoire</label>
+                        <select id="game-win-condition" class="w-full bg-cream border border-wood rounded-2xl px-4 py-3 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-teal">
+                            <option value="high">🏆 Score le plus élevé gagne</option>
+                            <option value="low">⬇️ Score le plus bas gagne</option>
+                        </select>
+                    </div>
+                    <div class="md:col-span-2">
+                        <label class="block text-xs font-bold uppercase tracking-wider text-ink/60 mb-1.5">Comment compter les scores (modifiable)</label>
+                        <textarea id="game-rules-input" rows="3" placeholder="Cliquez sur « Demander à l'IA » ou saisissez vos propres règles de comptage..." class="w-full bg-cream border border-wood rounded-2xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-teal transition-all resize-y"></textarea>
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-end gap-3 pt-1">
+                    <button type="button" id="btn-cancel-edit-game" onclick="resetGameForm()" class="hidden px-4 py-2.5 rounded-xl bg-wood/60 hover:bg-wood text-ink/70 font-bold text-sm transition-colors">
+                        Annuler
+                    </button>
+                    <button type="button" onclick="saveGame()" class="bg-coral hover:bg-coral-light active:scale-95 text-white font-display font-bold px-6 py-2.5 rounded-2xl shadow-sm transition-all flex items-center gap-2 text-sm">
+                        <i data-lucide="save" class="w-4 h-4"></i> Sauvegarder le jeu
+                    </button>
+                </div>
+            </div>
+
+            <!-- Liste des jeux -->
+            <div id="games-list-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- Rempli dynamiquement -->
+            </div>
+        </section>
+
+        <!-- VUE 4: JOUEURS (FAMILLE & AMIS) -->
+        <section id="view-players" class="hidden fade-in space-y-6">
+            <div>
+                <h2 class="font-display font-extrabold text-2xl sm:text-3xl text-ink">Famille & Amis</h2>
+                <p class="text-sm text-ink/60">Ajoutez les participants et personnalisez leur profil</p>
+            </div>
+
+            <!-- Formulaire d'ajout de joueur -->
+            <div class="bg-white rounded-3xl p-5 sm:p-6 card-shadow border border-wood/70 space-y-4">
+                <h3 id="player-form-title" class="font-display font-extrabold text-lg text-ink flex items-center gap-2">
+                    <i data-lucide="user-plus" class="w-5 h-5 text-teal"></i> Ajouter un joueur
+                </h3>
+                <input type="hidden" id="edit-player-id" value="">
+
+                <div class="grid grid-cols-1 sm:grid-cols-12 gap-4 items-end">
+                    <div class="sm:col-span-5">
+                        <label for="player-name-input" class="block text-xs font-bold uppercase tracking-wider text-ink/60 mb-1.5">Prénom *</label>
+                        <input type="text" id="player-name-input" placeholder="Ex : Léo, Maman, Mamie..." class="w-full bg-cream border border-wood rounded-2xl px-4 py-3 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-teal">
+                    </div>
+
+                    <div class="sm:col-span-4">
+                        <label class="block text-xs font-bold uppercase tracking-wider text-ink/60 mb-1.5">Avatar</label>
+                        <div id="emoji-picker" class="flex flex-wrap gap-1.5 bg-cream p-1.5 rounded-2xl border border-wood">
+                            <!-- Rempli dynamiquement -->
+                        </div>
+                    </div>
+
+                    <div class="sm:col-span-3">
+                        <label class="block text-xs font-bold uppercase tracking-wider text-ink/60 mb-1.5">Couleur</label>
+                        <div id="color-picker" class="flex flex-wrap gap-2 bg-cream p-2 rounded-2xl border border-wood justify-between">
+                            <!-- Rempli dynamiquement -->
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-end gap-3 pt-2">
+                    <button type="button" id="btn-cancel-edit-player" onclick="resetPlayerForm()" class="hidden px-4 py-2.5 rounded-xl bg-wood/60 hover:bg-wood text-ink/70 font-bold text-sm transition-colors">
+                        Annuler
+                    </button>
+                    <button type="button" onclick="savePlayer()" class="bg-teal hover:bg-teal-light active:scale-95 text-white font-display font-bold px-6 py-2.5 rounded-2xl shadow-sm transition-all flex items-center gap-2 text-sm">
+                        <i data-lucide="check" class="w-4 h-4"></i> Enregistrer
+                    </button>
+                </div>
+            </div>
+
+            <!-- Liste des joueurs -->
+            <div id="players-list-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                <!-- Rempli dynamiquement -->
+            </div>
+        </section>
+    </main>
+
+    <!-- Navigation Mobile (Barre inférieure) -->
+    <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-wood px-2 py-2 flex items-center justify-around shadow-[0_-4px_20px_rgba(0,0,0,0.04)]">
+        <button data-tab="dashboard" class="mobile-nav-btn flex flex-col items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold transition-colors">
+            <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+            <span>Accueil</span>
+        </button>
+        <button data-tab="new-match" onclick="openNewMatch()" class="flex flex-col items-center -mt-6">
+            <div class="w-13 h-13 p-3.5 rounded-full bg-coral text-white shadow-lg border-4 border-cream flex items-center justify-center active:scale-95 transition-transform">
+                <i data-lucide="plus" class="w-6 h-6"></i>
+            </div>
+            <span class="text-[11px] font-bold text-coral mt-0.5">Partie</span>
+        </button>
+        <button data-tab="games" class="mobile-nav-btn flex flex-col items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold transition-colors">
+            <i data-lucide="dices" class="w-5 h-5"></i>
+            <span>Jeux</span>
+        </button>
+        <button data-tab="players" class="mobile-nav-btn flex flex-col items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold transition-colors">
+            <i data-lucide="users" class="w-5 h-5"></i>
+            <span>Joueurs</span>
+        </button>
+    </nav>
+
+    <!-- Boîte de dialogue de confirmation personnalisée (Remplace confirm()) -->
+    <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-ink/40 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl p-6 max-w-sm w-full card-shadow border border-wood space-y-4 fade-in">
+            <h3 id="confirm-title" class="font-display font-extrabold text-xl text-ink">Confirmer la suppression</h3>
+            <p id="confirm-message" class="text-sm text-ink/70 leading-relaxed"></p>
+            <div class="flex items-center justify-end gap-3 pt-2">
+                <button onclick="closeConfirmModal()" class="px-4 py-2.5 rounded-xl bg-wood/60 hover:bg-wood text-ink/80 font-bold text-sm transition-colors">Annuler</button>
+                <button id="confirm-ok-btn" class="px-5 py-2.5 rounded-xl bg-coral hover:bg-coral-light text-white font-bold text-sm transition-colors">Supprimer</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notification Toast (Remplace alert()) -->
+    <div id="toast-container" class="fixed top-20 right-4 z-50 flex flex-col gap-2 pointer-events-none max-w-xs w-full"></div>
+
+    <!-- Script Principal (ES Module avec Firebase) -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, doc, addDoc, updateDoc, deleteDoc, onSnapshot, getDocs } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // --- ÉTAT GLOBAL ---
+        const state = {
+            players: [],
+            games: [],
+            matches: [],
+            selectedEmoji: '🦊',
+            selectedColor: '#1E6F73',
+            currentTab: 'dashboard',
+            chartInstance: null,
+            user: null,
+            appId: typeof __app_id !== 'undefined' ? __app_id : 'scorefamille-app',
+            db: null,
+            auth: null
+        };
+
+        const EMOJIS = ['🦊', '🐼', '🦁', '🐸', '🦉', '🦄', '🐱', '🐶', '👑', '🚀', '🌟', '🎲'];
+        const COLORS = ['#1E6F73', '#E76F51', '#E9C46A', '#2A9D8F', '#6D597A', '#457B9D'];
+
+        // Exposer les fonctions au scope global pour les gestionnaires onclick HTML
+        window.switchTab = switchTab;
+        window.openNewMatch = openNewMatch;
+        window.openQuickAddGame = openQuickAddGame;
+        window.onMatchGameChange = onMatchGameChange;
+        window.updateMatchLiveWinner = updateMatchLiveWinner;
+        window.saveMatch = saveMatch;
+        window.deleteMatch = deleteMatch;
+        window.askAIForGameRules = askAIForGameRules;
+        window.saveGame = saveGame;
+        window.editGame = editGame;
+        window.resetGameForm = resetGameForm;
+        window.deleteGame = deleteGame;
+        window.savePlayer = savePlayer;
+        window.editPlayer = editPlayer;
+        window.resetPlayerForm = resetPlayerForm;
+        window.deletePlayer = deletePlayer;
+        window.closeConfirmModal = closeConfirmModal;
+
+        // --- UTILITAIRES UI (Toast & Modal) ---
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const bg = type === 'error' ? 'bg-red-600 text-white' : (type === 'info' ? 'bg-teal text-white' : 'bg-ink text-white');
+            toast.className = `${bg} px-4 py-3 rounded-2xl shadow-lg text-sm font-semibold flex items-center gap-2 pointer-events-auto fade-in`;
+            toast.innerHTML = `<span>${type === 'error' ? '⚠️' : (type === 'info' ? '✨' : '✅')}</span><span>${message}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transition = 'opacity 0.3s ease';
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        let confirmCallback = null;
+        function openConfirm(title, message, onConfirm) {
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-message').textContent = message;
+            confirmCallback = onConfirm;
+            document.getElementById('confirm-modal').classList.remove('hidden');
+            document.getElementById('confirm-ok-btn').onclick = () => {
+                if (confirmCallback) confirmCallback();
+                closeConfirmModal();
+            };
+        }
+        function closeConfirmModal() {
+            document.getElementById('confirm-modal').classList.add('hidden');
+            confirmCallback = null;
+        }
+
+        function setSyncStatus(status, label) {
+            const dot = document.getElementById('sync-dot');
+            const text = document.getElementById('sync-text');
+            if (!dot || !text) return;
+            text.textContent = label;
+            dot.className = 'w-2 h-2 rounded-full ' + (
+                status === 'online' ? 'bg-emerald-500' :
+                status === 'error' ? 'bg-red-500' : 'bg-amber-400 animate-pulse'
+            );
+        }
+
+        function formatDateFR(dateStr) {
+            if (!dateStr) return '';
+            const parts = dateStr.split('-');
+            if (parts.length !== 3) return dateStr;
+            const months = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+            return `${parseInt(parts[2], 10)} ${months[parseInt(parts[1], 10) - 1]} ${parts[0]}`;
+        }
+
+        function getTodayISO() {
+            const now = new Date();
+            const y = now.getFullYear();
+            const m = String(now.getMonth() + 1).padStart(2, '0');
+            const d = String(now.getDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
+        }
+
+        // --- INITIALISATION FIREBASE ---
+        async function initFirebase() {
+            try {
+                const firebaseConfig = JSON.parse(__firebase_config);
+                const app = initializeApp(firebaseConfig);
+                state.auth = getAuth(app);
+                state.db = getFirestore(app);
+
+                // Authentification obligatoire AVANT toute requête Firestore
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(state.auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(state.auth);
+                }
+                state.user = state.auth.currentUser;
+                setSyncStatus('online', 'Sauvegardé');
+
+                // Écoute temps réel sur les collections publiques de la famille
+                listenCollections();
+                await seedInitialDataIfEmpty();
+            } catch (err) {
+                console.error("Erreur Firebase:", err);
+                setSyncStatus('error', 'Hors-ligne');
+                document.getElementById('loading-overlay').classList.add('hidden');
+                switchTab('dashboard');
+                showToast("Impossible de se connecter à la sauvegarde en ligne.", "error");
+            }
+        }
+
+        function colRef(name) {
+            return collection(state.db, 'artifacts', state.appId, 'public', 'data', name);
+        }
+
+        function listenCollections() {
+            if (!state.user) return;
+            let loaded = { players: false, games: false, matches: false };
+            const checkReady = () => {
+                if (loaded.players && loaded.games && loaded.matches) {
+                    document.getElementById('loading-overlay').classList.add('hidden');
+                    renderAll();
+                    const activeSection = document.getElementById(`view-${state.currentTab}`);
+                    if (activeSection) activeSection.classList.remove('hidden');
+                }
+            };
+
+            onSnapshot(colRef('players'), (snap) => {
+                state.players = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+                    .sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+                loaded.players = true;
+                checkReady();
+            }, (err) => console.error("Erreur players:", err));
+
+            onSnapshot(colRef('games'), (snap) => {
+                state.games = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+                    .sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+                loaded.games = true;
+                checkReady();
+            }, (err) => console.error("Erreur games:", err));
+
+            onSnapshot(colRef('matches'), (snap) => {
+                state.matches = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+                    .sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.createdAt || 0) - (a.createdAt || 0));
+                loaded.matches = true;
+                checkReady();
+            }, (err) => console.error("Erreur matches:", err));
+        }
+
+        // Quelques exemples sympathiques au tout premier lancement si la base est vide
+        async function seedInitialDataIfEmpty() {
+            if (!state.user) return;
+            try {
+                const pSnap = await getDocs(colRef('players'));
+                const gSnap = await getDocs(colRef('games'));
+                if (pSnap.empty && gSnap.empty) {
+                    await addDoc(colRef('players'), { name: 'Maman', emoji: '🦉', color: '#1E6F73' });
+                    await addDoc(colRef('players'), { name: 'Papa', emoji: '🦁', color: '#E76F51' });
+                    await addDoc(colRef('players'), { name: 'Léo', emoji: '🚀', color: '#E9C46A' });
+                    await addDoc(colRef('players'), { name: 'Chloé', emoji: '🦊', color: '#6D597A' });
+
+                    await addDoc(colRef('games'), {
+                        name: 'Skyjo',
+                        winCondition: 'low',
+                        rules: 'Additionnez la valeur de toutes vos cartes révélées à la fin de la manche.\nAttention : si vous avez annoncé la fin et que vous n\'avez pas le score le plus bas strictement, votre score positif est doublé ! Le joueur avec le moins de points gagne.'
+                    });
+                    await addDoc(colRef('games'), {
+                        name: 'Les Aventuriers du Rail',
+                        winCondition: 'high',
+                        rules: '1. Points des routes posées (1 à 6 wagons).\n2. + points des cartes Destination réussies (ou - si échouées).\n3. Bonus +10 pts pour le plus long chemin continu.\nLe score le plus élevé gagne.'
+                    });
+                }
+            } catch (e) {
+                console.warn("Seed ignoré:", e);
+            }
+        }
+
+        // --- NAVIGATION ---
+        function switchTab(tab) {
+            state.currentTab = tab;
+            ['dashboard', 'new-match', 'games', 'players'].forEach(t => {
+                const el = document.getElementById(`view-${t}`);
+                if (el) el.classList.toggle('hidden', t !== tab);
+            });
+
+            // Style des boutons de navigation desktop
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                const active = btn.dataset.tab === tab;
+                btn.className = `nav-btn px-4 py-2 rounded-xl text-sm font-semibold transition-all flex items-center gap-2 ${
+                    active ? 'bg-white text-teal-dark shadow-sm' : 'text-ink/70 hover:text-ink hover:bg-white/40'
+                }`;
+            });
+
+            // Style des boutons de navigation mobile
+            document.querySelectorAll('.mobile-nav-btn').forEach(btn => {
+                const active = btn.dataset.tab === tab;
+                btn.className = `mobile-nav-btn flex flex-col items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold transition-colors ${
+                    active ? 'text-teal bg-teal-soft/70' : 'text-ink/50'
+                }`;
+            });
+
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            renderAll();
+            lucide.createIcons();
+        }
+
+        function openNewMatch() {
+            document.getElementById('match-date').value = getTodayISO();
+            switchTab('new-match');
+            populateMatchForm();
+        }
+
+        function openQuickAddGame() {
+            switchTab('games');
+            document.getElementById('game-name-input').focus();
+        }
+
+        // --- RENDU GLOBAL ---
+        function renderAll() {
+            renderDashboard();
+            renderGamesList();
+            renderPlayersList();
+            renderPickers();
+            lucide.createIcons();
+        }
+
+        // --- CALCULS STATISTIQUES ---
+        function computeStats() {
+            const playerStats = {};
+            state.players.forEach(p => {
+                playerStats[p.id] = {
+                    player: p,
+                    wins: 0,
+                    played: 0,
+                    gameCounts: {}
+                };
+            });
+
+            const gameRecords = {}; // gameId -> { game, bestScore, holders: [], date }
+
+            state.matches.forEach(m => {
+                const game = state.games.find(g => g.id === m.gameId);
+                if (!m.scores || !Array.isArray(m.scores)) return;
+
+                const isLow = game ? game.winCondition === 'low' : m.winCondition === 'low';
+                const winners = m.winners || [];
+
+                m.scores.forEach(s => {
+                    if (playerStats[s.playerId]) {
+                        playerStats[s.playerId].played += 1;
+                        if (winners.includes(s.playerId)) playerStats[s.playerId].wins += 1;
+                        if (m.gameId) {
+                            playerStats[s.playerId].gameCounts[m.gameId] = (playerStats[s.playerId].gameCounts[m.gameId] || 0) + 1;
+                        }
+                    }
+
+                    // Records par jeu
+                    if (game) {
+                        const val = Number(s.score);
+                        if (!isNaN(val)) {
+                            if (!gameRecords[game.id]) {
+                                gameRecords[game.id] = { game, bestScore: val, holderIds: [s.playerId], date: m.date };
+                            } else {
+                                const rec = gameRecords[game.id];
+                                const isBetter = isLow ? val < rec.bestScore : val > rec.bestScore;
+                                if (isBetter) {
+                                    rec.bestScore = val;
+                                    rec.holderIds = [s.playerId];
+                                    rec.date = m.date;
+                                } else if (val === rec.bestScore && !rec.holderIds.includes(s.playerId)) {
+                                    rec.holderIds.push(s.playerId);
+                                }
+                            }
+                        }
+                    }
+                });
+            });
+
+            const leaderboard = Object.values(playerStats).sort((a, b) => {
+                if (b.wins !== a.wins) return b.wins - a.wins;
+                const rateA = a.played ? a.wins / a.played : 0;
+                const rateB = b.played ? b.wins / b.played : 0;
+                return rateB - rateA;
+            });
+
+            return { leaderboard, playerStats, gameRecords };
+        }
+
+        // --- RENDU TABLEAU DE BORD ---
+        function renderDashboard() {
+            const { leaderboard, gameRecords } = computeStats();
+
+            // KPI
+            document.getElementById('kpi-matches').textContent = state.matches.length;
+            document.getElementById('kpi-games').textContent = state.games.length;
+
+            const champEl = document.getElementById('kpi-champion');
+            const top = leaderboard[0];
+            if (top && top.wins > 0) {
+                champEl.innerHTML = `
+                    <div class="w-12 h-12 rounded-2xl flex items-center justify-center text-2xl shadow-inner border border-white/30" style="background-color:${top.player.color}">
+                        ${top.player.emoji}
+                    </div>
+                    <div>
+                        <div class="font-display font-extrabold text-2xl leading-tight">${top.player.name}</div>
+                        <div class="text-sm text-teal-soft font-semibold">${top.wins} victoire${top.wins > 1 ? 's' : ''} (${Math.round((top.wins / top.played) * 100)}%)</div>
+                    </div>`;
+            } else {
+                champEl.innerHTML = `
+                    <span class="text-3xl">👑</span>
+                    <div>
+                        <div class="font-display font-extrabold text-2xl leading-tight">À couronner</div>
+                        <div class="text-sm text-teal-soft/90">Ajoutez votre première partie</div>
+                    </div>`;
+            }
+
+            // Classement général
+            const lbBody = document.getElementById('leaderboard-body');
+            if (leaderboard.length === 0) {
+                lbBody.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-ink/50">Ajoutez des joueurs pour voir le classement.</td></tr>`;
+            } else {
+                lbBody.innerHTML = leaderboard.map((row, idx) => {
+                    const rate = row.played ? Math.round((row.wins / row.played) * 100) : 0;
+                    const rankBadge = idx === 0 && row.wins > 0 ? '🥇' : idx === 1 && row.wins > 0 ? '🥈' : idx === 2 && row.wins > 0 ? '🥉' : `<span class="text-ink/40 font-bold">${idx + 1}</span>`;
+                    return `
+                        <tr class="hover:bg-cream/60 transition-colors">
+                            <td class="py-3 pr-2 text-base w-8">${rankBadge}</td>
+                            <td class="py-3 px-2">
+                                <div class="flex items-center gap-2.5">
+                                    <span class="w-8 h-8 rounded-xl flex items-center justify-center text-base text-white shadow-sm shrink-0" style="background-color:${row.player.color}">${row.player.emoji}</span>
+                                    <span class="font-bold text-ink">${row.player.name}</span>
+                                </div>
+                            </td>
+                            <td class="py-3 px-2 text-center font-display font-extrabold text-teal">${row.wins}</td>
+                            <td class="py-3 px-2 text-center text-ink/70 font-medium">${row.played}</td>
+                            <td class="py-3 pl-2 text-right">
+                                <span class="text-xs font-bold px-2 py-1 rounded-full bg-wood/60 text-ink/80">${rate}%</span>
+                            </td>
+                        </tr>`;
+                }).join('');
+            }
+
+            // Graphique Chart.js
+            renderWinsChart(leaderboard);
+
+            // Records par jeu
+            const recGrid = document.getElementById('records-grid');
+            if (state.games.length === 0) {
+                recGrid.innerHTML = `<div class="col-span-full bg-white rounded-3xl p-6 text-center text-ink/50 border border-wood">Aucun jeu dans la ludothèque. Ajoutez-en un dans l'onglet Jeux !</div>`;
+            } else {
+                recGrid.innerHTML = state.games.map(g => {
+                    const rec = gameRecords[g.id];
+                    const modeLabel = g.winCondition === 'low' ? 'Plus bas gagne' : 'Plus haut gagne';
+                    const modeClass = g.winCondition === 'low' ? 'bg-coral-soft text-coral' : 'bg-teal-soft text-teal-dark';
+                    if (!rec) {
+                        return `
+                            <div class="bg-white rounded-3xl p-5 card-shadow border border-wood/70 flex flex-col justify-between gap-3">
+                                <div class="flex items-start justify-between gap-2">
+                                    <h3 class="font-display font-extrabold text-lg text-ink">${g.name}</h3>
+                                    <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full shrink-0 ${modeClass}">${modeLabel}</span>
+                                </div>
+                                <p class="text-sm text-ink/45 italic">Aucun record enregistré</p>
+                            </div>`;
+                    }
+                    const holders = rec.holderIds.map(id => {
+                        const p = state.players.find(pl => pl.id === id);
+                        return p ? `${p.emoji} ${p.name}` : 'Ancien joueur';
+                    }).join(', ');
+                    return `
+                        <div class="bg-white rounded-3xl p-5 card-shadow border border-wood/70 flex flex-col justify-between gap-3 hover:border-teal/40 transition-colors">
+                            <div class="flex items-start justify-between gap-2">
+                                <h3 class="font-display font-extrabold text-lg text-ink">${g.name}</h3>
+                                <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full shrink-0 ${modeClass}">${modeLabel}</span>
+                            </div>
+                            <div class="flex items-end justify-between gap-2">
+                                <div>
+                                    <div class="text-xs font-bold uppercase tracking-wider text-ink/40">Record</div>
+                                    <div class="font-display font-black text-3xl text-teal leading-none mt-0.5">${rec.bestScore} <span class="text-sm font-bold text-ink/50">pts</span></div>
+                                </div>
+                                <div class="text-right">
+                                    <div class="text-sm font-bold text-ink">${holders}</div>
+                                    <div class="text-xs text-ink/50">${formatDateFR(rec.date)}</div>
+                                </div>
+                            </div>
+                        </div>`;
+                }).join('');
+            }
+
+            // Historique récent
+            const histList = document.getElementById('history-list');
+            if (state.matches.length === 0) {
+                histList.innerHTML = `<div class="py-8 text-center text-ink/50 text-sm">Aucune partie enregistrée pour l'instant. Cliquez sur <strong>Nouvelle partie</strong> pour commencer !</div>`;
+            } else {
+                histList.innerHTML = state.matches.slice(0, 10).map(m => {
+                    const game = state.games.find(g => g.id === m.gameId);
+                    const gameName = game ? game.name : (m.gameName || 'Jeu supprimé');
+                    const winners = m.winners || [];
+                    const chips = (m.scores || []).map(s => {
+                        const p = state.players.find(pl => pl.id === s.playerId);
+                        const name = p ? p.name : (s.playerName || '?');
+                        const emoji = p ? p.emoji : '👤';
+                        const isWin = winners.includes(s.playerId);
+                        return `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold ${isWin ? 'bg-mustard-soft text-mustard-dark border border-mustard' : 'bg-cream text-ink/70 border border-wood'}">
+                            ${isWin ? '👑 ' : ''}${emoji} ${name} : <span class="font-extrabold">${s.score}</span>
+                        </span>`;
+                    }).join('');
+                    return `
+                        <div class="bg-cream/60 border border-wood/70 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div class="space-y-2">
+                                <div class="flex items-center gap-2.5 flex-wrap">
+                                    <span class="font-display font-extrabold text-base text-ink">${gameName}</span>
+                                    <span class="text-xs font-semibold text-ink/50">${formatDateFR(m.date)}</span>
+                                </div>
+                                <div class="flex flex-wrap gap-1.5">${chips}</div>
+                            </div>
+                            <button onclick="deleteMatch('${m.id}')" class="self-end sm:self-center p-2 rounded-xl text-ink/40 hover:text-coral hover:bg-coral-soft transition-colors" title="Supprimer cette partie">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        </div>`;
+                }).join('');
+            }
+        }
+
+        function renderWinsChart(leaderboard) {
+            const canvas = document.getElementById('winsChart');
+            const emptyMsg = document.getElementById('chart-empty');
+            const hasWins = leaderboard.some(r => r.wins > 0);
+
+            if (!hasWins) {
+                canvas.classList.add('hidden');
+                emptyMsg.classList.remove('hidden');
+                if (state.chartInstance) {
+                    state.chartInstance.destroy();
+                    state.chartInstance = null;
+                }
+                return;
+            }
+
+            canvas.classList.remove('hidden');
+            emptyMsg.classList.add('hidden');
+
+            const labels = leaderboard.map(r => `${r.player.emoji} ${r.player.name}`);
+            const data = leaderboard.map(r => r.wins);
+            const colors = leaderboard.map(r => r.player.color);
+
+            if (state.chartInstance) state.chartInstance.destroy();
+            state.chartInstance = new Chart(canvas.getContext('2d'), {
+                type: 'bar',
+                data: {
+                    labels,
+                    datasets: [{
+                        label: 'Victoires',
+                        data,
+                        backgroundColor: colors,
+                        borderRadius: 10,
+                        borderSkipped: false
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: '#2B2D42',
+                            padding: 10,
+                            cornerRadius: 12,
+                            callbacks: {
+                                label: (ctx) => ` ${ctx.parsed.y} victoire${ctx.parsed.y > 1 ? 's' : ''}`
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: { stepSize: 1, precision: 0, color: '#6b7280', font: { weight: '600' } },
+                            grid: { color: '#F0E6D8' }
+                        },
+                        x: {
+                            ticks: { color: '#2B2D42', font: { weight: '700' } },
+                            grid: { display: false }
+                        }
+                    }
+                }
+            });
+        }
+
+        // --- FORMULAIRE NOUVELLE PARTIE ---
+        function populateMatchForm() {
+            const sel = document.getElementById('match-game-select');
+            if (state.games.length === 0) {
+                sel.innerHTML = `<option value="">— Aucun jeu (ajoutez-en un) —</option>`;
+            } else {
+                sel.innerHTML = state.games.map(g => `<option value="${g.id}">${g.name}</option>`).join('');
+            }
+            onMatchGameChange();
+
+            const picker = document.getElementById('match-players-picker');
+            if (state.players.length === 0) {
+                picker.innerHTML = `<div class="col-span-full text-sm text-ink/50">Aucun joueur. Ajoutez des membres dans l'onglet Joueurs.</div>`;
+            } else {
+                picker.innerHTML = state.players.map(p => `
+                    <label class="cursor-pointer select-none">
+                        <input type="checkbox" class="peer sr-only match-player-cb" value="${p.id}" onchange="renderScoreInputs()">
+                        <div class="flex items-center gap-2 p-2.5 rounded-2xl border-2 border-wood bg-cream/60 peer-checked:border-teal peer-checked:bg-teal-soft/60 transition-all">
+                            <span class="w-8 h-8 rounded-xl flex items-center justify-center text-base text-white shrink-0" style="background-color:${p.color}">${p.emoji}</span>
+                            <span class="text-sm font-bold text-ink truncate">${p.name}</span>
+                        </div>
+                    </label>`).join('');
+            }
+            renderScoreInputs();
+        }
+
+        function onMatchGameChange() {
+            const gameId = document.getElementById('match-game-select').value;
+            const game = state.games.find(g => g.id === gameId);
+            const box = document.getElementById('match-game-rules-box');
+            if (game) {
+                box.classList.remove('hidden');
+                document.getElementById('match-game-win-badge').textContent = game.winCondition === 'low' ? '⬇️ Score le plus bas gagne' : '🏆 Score le plus haut gagne';
+                document.getElementById('match-game-rules-text').textContent = game.rules || 'Aucune règle de comptage renseignée.';
+            } else {
+                box.classList.add('hidden');
+            }
+            updateMatchLiveWinner();
+        }
+
+        window.renderScoreInputs = function () {
+            const checked = Array.from(document.querySelectorAll('.match-player-cb:checked')).map(cb => cb.value);
+            const sec = document.getElementById('match-scores-section');
+            const container = document.getElementById('match-scores-inputs');
+
+            if (checked.length === 0) {
+                sec.classList.add('hidden');
+                container.innerHTML = '';
+                return;
+            }
+            sec.classList.remove('hidden');
+
+            // Préserver les scores déjà tapés
+            const existing = {};
+            document.querySelectorAll('.score-input').forEach(inp => {
+                existing[inp.dataset.playerId] = inp.value;
+            });
+
+            container.innerHTML = checked.map(id => {
+                const p = state.players.find(pl => pl.id === id);
+                if (!p) return '';
+                const val = existing[id] !== undefined ? existing[id] : '';
+                return `
+                    <div class="flex items-center justify-between gap-3 bg-cream/70 border border-wood rounded-2xl p-2.5 pl-3">
+                        <div class="flex items-center gap-2.5">
+                            <span class="w-9 h-9 rounded-xl flex items-center justify-center text-lg text-white shrink-0" style="background-color:${p.color}">${p.emoji}</span>
+                            <span class="font-bold text-ink">${p.name}</span>
+                        </div>
+                        <input type="number" step="any" data-player-id="${p.id}" value="${val}" oninput="updateMatchLiveWinner()" placeholder="Score" class="score-input w-28 sm:w-32 bg-white border border-wood rounded-xl px-3 py-2 text-right font-display font-extrabold text-lg text-ink focus:outline-none focus:ring-2 focus:ring-teal">
+                    </div>`;
+            }).join('');
+            updateMatchLiveWinner();
+        };
+
+        function computeMatchWinners() {
+            const gameId = document.getElementById('match-game-select').value;
+            const game = state.games.find(g => g.id === gameId);
+            const isLow = game && game.winCondition === 'low';
+            const inputs = Array.from(document.querySelectorAll('.score-input'));
+            const entries = inputs
+                .filter(i => i.value !== '' && !isNaN(Number(i.value)))
+                .map(i => ({ playerId: i.dataset.playerId, score: Number(i.value) }));
+
+            if (entries.length === 0) return [];
+            const target = isLow
+                ? Math.min(...entries.map(e => e.score))
+                : Math.max(...entries.map(e => e.score));
+            return entries.filter(e => e.score === target).map(e => e.playerId);
+        }
+
+        function updateMatchLiveWinner() {
+            const label = document.getElementById('match-live-winner');
+            const winnerIds = computeMatchWinners();
+            if (winnerIds.length === 0) {
+                label.textContent = '';
+                return;
+            }
+            const names = winnerIds.map(id => {
+                const p = state.players.find(pl => pl.id === id);
+                return p ? `${p.emoji} ${p.name}` : '';
+            }).filter(Boolean).join(' & ');
+            label.textContent = winnerIds.length > 1 ? `Égalité : ${names}` : `En tête : ${names}`;
+        }
+
+        async function saveMatch() {
+            if (!state.user) return;
+            const gameId = document.getElementById('match-game-select').value;
+            const game = state.games.find(g => g.id === gameId);
+            const date = document.getElementById('match-date').value || getTodayISO();
+
+            if (!game) {
+                showToast("Veuillez sélectionner un jeu.", "error");
+                return;
+            }
+
+            const inputs = Array.from(document.querySelectorAll('.score-input'));
+            if (inputs.length === 0) {
+                showToast("Sélectionnez au moins un joueur participant.", "error");
+                return;
+            }
+
+            const scores = [];
+            for (const inp of inputs) {
+                if (inp.value === '' || isNaN(Number(inp.value))) {
+                    showToast("Veuillez saisir un score numérique pour chaque joueur.", "error");
+                    inp.focus();
+                    return;
+                }
+                const p = state.players.find(pl => pl.id === inp.dataset.playerId);
+                scores.push({
+                    playerId: inp.dataset.playerId,
+                    playerName: p ? p.name : 'Inconnu',
+                    score: Number(inp.value)
+                });
+            }
+
+            const winners = computeMatchWinners();
+            try {
+                await addDoc(colRef('matches'), {
+                    gameId: game.id,
+                    gameName: game.name,
+                    winCondition: game.winCondition || 'high',
+                    date,
+                    scores,
+                    winners,
+                    createdAt: Date.now()
+                });
+                showToast("Partie enregistrée ! 🎉");
+                switchTab('dashboard');
+            } catch (err) {
+                console.error(err);
+                showToast("Erreur lors de l'enregistrement.", "error");
+            }
+        }
+
+        function deleteMatch(id) {
+            openConfirm("Supprimer cette partie ?", "Cette action est définitive et mettra à jour les statistiques et records.", async () => {
+                if (!state.user) return;
+                try {
+                    await deleteDoc(doc(state.db, 'artifacts', state.appId, 'public', 'data', 'matches', id));
+                    showToast("Partie supprimée.", "info");
+                } catch (err) {
+                    console.error(err);
+                    showToast("Erreur lors de la suppression.", "error");
+                }
+            });
+        }
+
+        // --- LUDOTHÈQUE & IA GEMINI ---
+        async function askAIForGameRules() {
+            const gameName = document.getElementById('game-name-input').value.trim();
+            if (!gameName) {
+                showToast("Tapez d'abord le nom du jeu.", "error");
+                document.getElementById('game-name-input').focus();
+                return;
+            }
+
+            const loading = document.getElementById('ai-loading');
+            const btn = document.getElementById('btn-ask-ai');
+            loading.classList.remove('hidden');
+            btn.disabled = true;
+
+            const apiKey = "";
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+            const payload = {
+                contents: [{
+                    parts: [{
+                        text: `Explique de manière claire, concise et structurée en français comment compter les scores à la fin d'une partie du jeu de société "${gameName}" (points, bonus, pénalités, condition de fin de partie). Indique aussi si c'est le score le plus élevé ou le plus bas qui gagne.`
+                    }]
+                }],
+                generationConfig: {
+                    responseMimeType: "application/json",
+                    responseSchema: {
+                        type: "OBJECT",
+                        properties: {
+                            winCondition: { type: "STRING", description: "'high' si le score le plus élevé gagne, 'low' si le score le plus bas gagne" },
+                            rules: { type: "STRING", description: "Explication claire en français du comptage des points (4 à 6 lignes max)" }
+                        },
+                        required: ["winCondition", "rules"]
+                    }
+                }
+            };
+
+            try {
+                const response = await fetch(apiUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const result = await response.json();
+                const text = result.candidates?.[0]?.content?.parts?.[0]?.text;
+                if (!text) throw new Error("Réponse vide de l'IA");
+
+                const parsed = JSON.parse(text);
+                document.getElementById('game-win-condition').value = parsed.winCondition === 'low' ? 'low' : 'high';
+                document.getElementById('game-rules-input').value = parsed.rules;
+                showToast(`Règles de "${gameName}" générées par l'IA !`, 'info');
+            } catch (err) {
+                console.error("Erreur Gemini:", err);
+                showToast("Impossible de contacter l'IA pour le moment. Vous pouvez saisir les règles manuellement.", "error");
+            } finally {
+                loading.classList.add('hidden');
+                btn.disabled = false;
+            }
+        }
+
+        function renderGamesList() {
+            const grid = document.getElementById('games-list-grid');
+            if (state.games.length === 0) {
+                grid.innerHTML = `<div class="col-span-full bg-white rounded-3xl p-8 text-center text-ink/50 border border-wood">Votre ludothèque est vide. Ajoutez votre premier jeu ci-dessus !</div>`;
+                return;
+            }
+            grid.innerHTML = state.games.map(g => {
+                const modeLabel = g.winCondition === 'low' ? '⬇️ Plus bas gagne' : '🏆 Plus haut gagne';
+                const modeClass = g.winCondition === 'low' ? 'bg-coral-soft text-coral' : 'bg-teal-soft text-teal-dark';
+                const playCount = state.matches.filter(m => m.gameId === g.id).length;
+                return `
+                    <div class="bg-white rounded-3xl p-5 card-shadow border border-wood/70 flex flex-col justify-between gap-4">
+                        <div class="space-y-2.5">
+                            <div class="flex items-start justify-between gap-2">
+                                <div>
+                                    <h3 class="font-display font-extrabold text-xl text-ink">${g.name}</h3>
+                                    <span class="text-xs font-medium text-ink/50">${playCount} partie${playCount > 1 ? 's' : ''} jouée${playCount > 1 ? 's' : ''}</span>
+                                </div>
+                                <span class="text-[11px] font-bold px-2.5 py-1 rounded-full shrink-0 ${modeClass}">${modeLabel}</span>
+                            </div>
+                            <p class="text-sm text-ink/75 leading-relaxed whitespace-pre-line bg-cream/70 rounded-2xl p-3 border border-wood/60">${g.rules || 'Aucune règle renseignée.'}</p>
+                        </div>
+                        <div class="flex items-center justify-end gap-2 pt-1">
+                            <button onclick="editGame('${g.id}')" class="px-3 py-1.5 rounded-xl bg-wood/60 hover:bg-wood text-ink/80 font-bold text-xs flex items-center gap-1.5 transition-colors">
+                                <i data-lucide="pencil" class="w-3.5 h-3.5"></i> Modifier
+                            </button>
+                            <button onclick="deleteGame('${g.id}')" class="px-3 py-1.5 rounded-xl bg-coral-soft hover:bg-coral hover:text-white text-coral font-bold text-xs flex items-center gap-1.5 transition-colors">
+                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Supprimer
+                            </button>
+                        </div>
+                    </div>`;
+            }).join('');
+        }
+
+        async function saveGame() {
+            if (!state.user) return;
+            const id = document.getElementById('edit-game-id').value;
+            const name = document.getElementById('game-name-input').value.trim();
+            const winCondition = document.getElementById('game-win-condition').value;
+            const rules = document.getElementById('game-rules-input').value.trim();
+
+            if (!name) {
+                showToast("Veuillez indiquer le nom du jeu.", "error");
+                return;
+            }
+
+            try {
+                if (id) {
+                    await updateDoc(doc(state.db, 'artifacts', state.appId, 'public', 'data', 'games', id), { name, winCondition, rules });
+                    showToast(`"${name}" mis à jour !`);
+                } else {
+                    await addDoc(colRef('games'), { name, winCondition, rules });
+                    showToast(`"${name}" ajouté à la ludothèque !`);
+                }
+                resetGameForm();
+            } catch (err) {
+                console.error(err);
+                showToast("Erreur lors de la sauvegarde du jeu.", "error");
+            }
+        }
+
+        function editGame(id) {
+            const g = state.games.find(x => x.id === id);
+            if (!g) return;
+            document.getElementById('edit-game-id').value = g.id;
+            document.getElementById('game-name-input').value = g.name;
+            document.getElementById('game-win-condition').value = g.winCondition || 'high';
+            document.getElementById('game-rules-input').value = g.rules || '';
+            document.getElementById('game-form-title').textContent = `Modifier "${g.name}"`;
+            document.getElementById('btn-cancel-edit-game').classList.remove('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function resetGameForm() {
+            document.getElementById('edit-game-id').value = '';
+            document.getElementById('game-name-input').value = '';
+            document.getElementById('game-win-condition').value = 'high';
+            document.getElementById('game-rules-input').value = '';
+            document.getElementById('game-form-title').textContent = 'Ajouter un jeu';
+            document.getElementById('btn-cancel-edit-game').classList.add('hidden');
+        }
+
+        function deleteGame(id) {
+            const g = state.games.find(x => x.id === id);
+            openConfirm(`Supprimer "${g ? g.name : 'ce jeu'}" ?`, "Les anciennes parties resteront dans l'historique.", async () => {
+                if (!state.user) return;
+                try {
+                    await deleteDoc(doc(state.db, 'artifacts', state.appId, 'public', 'data', 'games', id));
+                    showToast("Jeu supprimé.", "info");
+                } catch (err) {
+                    console.error(err);
+                    showToast("Erreur lors de la suppression.", "error");
+                }
+            });
+        }
+
+        // --- GESTION DES JOUEURS ---
+        function renderPickers() {
+            const ep = document.getElementById('emoji-picker');
+            ep.innerHTML = EMOJIS.map(e => `
+                <button type="button" onclick="window.selectEmoji('${e}')" class="w-8 h-8 rounded-xl flex items-center justify-center text-lg transition-all ${state.selectedEmoji === e ? 'bg-white shadow-sm ring-2 ring-teal scale-105' : 'hover:bg-white/60'}">${e}</button>
+            `).join('');
+
+            const cp = document.getElementById('color-picker');
+            cp.innerHTML = COLORS.map(c => `
+                <button type="button" onclick="window.selectColor('${c}')" class="w-6 h-6 rounded-full transition-all ${state.selectedColor === c ? 'ring-2 ring-offset-2 ring-ink scale-110' : 'opacity-80 hover:opacity-100'}" style="background-color:${c}"></button>
+            `).join('');
+        }
+        window.selectEmoji = (e) => { state.selectedEmoji = e; renderPickers(); };
+        window.selectColor = (c) => { state.selectedColor = c; renderPickers(); };
+
+        function renderPlayersList() {
+            const grid = document.getElementById('players-list-grid');
+            const { playerStats } = computeStats();
+            if (state.players.length === 0) {
+                grid.innerHTML = `<div class="col-span-full bg-white rounded-3xl p-8 text-center text-ink/50 border border-wood">Aucun joueur enregistré. Ajoutez votre famille ci-dessus !</div>`;
+                return;
+            }
+
+            grid.innerHTML = state.players.map(p => {
+                const st = playerStats[p.id] || { wins: 0, played: 0, gameCounts: {} };
+                // Jeu favori
+                let favGame = '—';
+                let maxC = 0;
+                Object.entries(st.gameCounts).forEach(([gId, c]) => {
+                    if (c > maxC) {
+                        maxC = c;
+                        const g = state.games.find(x => x.id === gId);
+                        if (g) favGame = g.name;
+                    }
+                });
+                return `
+                    <div class="bg-white rounded-3xl p-5 card-shadow border border-wood/70 flex flex-col gap-4">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center gap-3">
+                                <div class="w-12 h-12 rounded-2xl flex items-center justify-center text-2xl text-white shadow-sm" style="background-color:${p.color}">
+                                    ${p.emoji}
+                                </div>
+                                <div>
+                                    <h3 class="font-display font-extrabold text-xl text-ink leading-tight">${p.name}</h3>
+                                    <p class="text-xs text-ink/50 font-medium">Jeu favori : ${favGame}</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2 bg-cream/70 rounded-2xl p-3 border border-wood/60 text-center">
+                            <div>
+                                <div class="font-display font-black text-2xl text-teal leading-none">${st.wins}</div>
+                                <div class="text-[11px] font-bold uppercase text-ink/50 mt-1">Victoires</div>
+                            </div>
+                            <div class="border-l border-wood">
+                                <div class="font-display font-black text-2xl text-ink leading-none">${st.played}</div>
+                                <div class="text-[11px] font-bold uppercase text-ink/50 mt-1">Parties</div>
+                            </div>
+                        </div>
+                        <div class="flex items-center justify-end gap-2">
+                            <button onclick="editPlayer('${p.id}')" class="px-3 py-1.5 rounded-xl bg-wood/60 hover:bg-wood text-ink/80 font-bold text-xs flex items-center gap-1.5 transition-colors">
+                                <i data-lucide="pencil" class="w-3.5 h-3.5"></i> Modifier
+                            </button>
+                            <button onclick="deletePlayer('${p.id}')" class="px-3 py-1.5 rounded-xl bg-coral-soft hover:bg-coral hover:text-white text-coral font-bold text-xs flex items-center gap-1.5 transition-colors">
+                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Supprimer
+                            </button>
+                        </div>
+                    </div>`;
+            }).join('');
+        }
+
+        async function savePlayer() {
+            if (!state.user) return;
+            const id = document.getElementById('edit-player-id').value;
+            const name = document.getElementById('player-name-input').value.trim();
+            if (!name) {
+                showToast("Veuillez saisir un prénom.", "error");
+                return;
+            }
+            const payload = { name, emoji: state.selectedEmoji, color: state.selectedColor };
+            try {
+                if (id) {
+                    await updateDoc(doc(state.db, 'artifacts', state.appId, 'public', 'data', 'players', id), payload);
+                    showToast(`${name} mis à jour !`);
+                } else {
+                    await addDoc(colRef('players'), payload);
+                    showToast(`${name} rejoint la famille ! 🎉`);
+                }
+                resetPlayerForm();
+            } catch (err) {
+                console.error(err);
+                showToast("Erreur lors de la sauvegarde du joueur.", "error");
+            }
+        }
+
+        function editPlayer(id) {
+            const p = state.players.find(x => x.id === id);
+            if (!p) return;
+            document.getElementById('edit-player-id').value = p.id;
+            document.getElementById('player-name-input').value = p.name;
+            state.selectedEmoji = p.emoji || '🦊';
+            state.selectedColor = p.color || '#1E6F73';
+            document.getElementById('player-form-title').innerHTML = `<i data-lucide="pencil" class="w-5 h-5 text-teal"></i> Modifier ${p.name}`;
+            document.getElementById('btn-cancel-edit-player').classList.remove('hidden');
+            renderPickers();
+            lucide.createIcons();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function resetPlayerForm() {
+            document.getElementById('edit-player-id').value = '';
+            document.getElementById('player-name-input').value = '';
+            document.getElementById('player-form-title').innerHTML = `<i data-lucide="user-plus" class="w-5 h-5 text-teal"></i> Ajouter un joueur`;
+            document.getElementById('btn-cancel-edit-player').classList.add('hidden');
+            lucide.createIcons();
+        }
+
+        function deletePlayer(id) {
+            const p = state.players.find(x => x.id === id);
+            openConfirm(`Supprimer "${p ? p.name : 'ce joueur'}" ?`, "Son historique dans les anciennes parties sera conservé.", async () => {
+                if (!state.user) return;
+                try {
+                    await deleteDoc(doc(state.db, 'artifacts', state.appId, 'public', 'data', 'players', id));
+                    showToast("Joueur supprimé.", "info");
+                } catch (err) {
+                    console.error(err);
+                    showToast("Erreur lors de la suppression.", "error");
+                }
+            });
+        }
+
+        // --- DÉMARRAGE ---
+        document.querySelectorAll('.nav-btn, .mobile-nav-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                if (btn.dataset.tab) switchTab(btn.dataset.tab);
+            });
+        });
+
+        window.addEventListener('load', () => {
+            lucide.createIcons();
+            initFirebase();
+        });
+    </script>
+</body>
+</html>
