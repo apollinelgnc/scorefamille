@@ -219,7 +219,7 @@
         </section>
 
         <!-- VUE 2: AJOUT RAPIDE D'UNE PARTIE -->
-        <section id="view-new-match" class="hidden fade-in max-w-2xl mx-auto">
+        <section id="view-new-match" class="hidden fade-in max-w-5xl mx-auto">
             <div class="bg-white rounded-3xl p-5 sm:p-8 card-shadow border border-wood/70 space-y-6">
                 <div class="flex items-center justify-between border-b border-wood pb-4">
                     <div>
@@ -262,9 +262,37 @@
                         <label class="text-sm font-bold text-ink">Participants *</label>
                         <span class="text-xs text-ink/50">Cochez les joueurs présents</span>
                     </div>
-                    <div id="match-players-picker" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5"></div>
+                    <div id="match-players-picker" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
                 </div>
 
+                <!-- Mode Skull King dynamique -->
+                <div id="skull-king-panel" class="hidden space-y-5 pt-3 border-t border-wood">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <div class="flex items-center gap-2">
+                            <span class="px-3 py-1 rounded-full bg-teal-soft text-teal-dark text-xs font-extrabold">☠️ Mode Skull King</span>
+                            <span id="sk-live-leader" class="text-xs font-bold text-coral"></span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button type="button" onclick="fillSkullKingSample()" class="px-3.5 py-2 rounded-xl bg-teal text-white text-xs font-bold hover:bg-teal-light transition">
+                                Exemple
+                            </button>
+                            <button type="button" onclick="resetSkullKingGrid()" class="px-3.5 py-2 rounded-xl bg-wood/70 text-ink text-xs font-bold hover:bg-wood transition">
+                                Reset grille
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="sk-leaderboard" class="grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                        <div id="sk-grid-container" class="lg:col-span-8"></div>
+                        <div class="lg:col-span-4 bg-cream/60 border border-wood rounded-2xl p-4 min-h-[260px]">
+                            <canvas id="skRaceChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Mode score simple (autres jeux) -->
                 <div id="match-scores-section" class="hidden space-y-3 pt-2 border-t border-wood">
                     <div class="flex items-center justify-between">
                         <label class="text-sm font-bold text-ink">Scores finaux *</label>
@@ -302,7 +330,7 @@
                 <input type="hidden" id="edit-game-id" value="">
 
                 <div class="flex flex-col sm:flex-row gap-3">
-                    <input type="text" id="game-name-input" placeholder="Ex : Skyjo, Catan, 7 Wonders, Les Aventuriers du Rail..." class="flex-1 bg-cream border border-wood rounded-2xl px-4 py-3 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-teal transition-all">
+                    <input type="text" id="game-name-input" placeholder="Ex : Skull King, Skyjo, Catan, 7 Wonders..." class="flex-1 bg-cream border border-wood rounded-2xl px-4 py-3 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-teal transition-all">
                     <button type="button" id="btn-ask-ai" onclick="askAIForGameRules()" class="bg-teal hover:bg-teal-light active:scale-95 text-white font-display font-bold px-5 py-3 rounded-2xl shadow-sm transition-all flex items-center justify-center gap-2 text-sm whitespace-nowrap">
                         <i data-lucide="sparkles" class="w-4 h-4"></i>
                         <span>Demander à l'IA</span>
@@ -425,7 +453,7 @@
     <!-- Notifications Toast -->
     <div id="toast-container" class="fixed top-20 right-4 z-50 flex flex-col gap-2 pointer-events-none max-w-xs w-full"></div>
 
-    <!-- Script Principal (ES Module avec Firebase Firestore) -->
+    <!-- Script Principal (ES Module avec Firebase Firestore + module Skull King) -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import {
@@ -440,8 +468,17 @@
             orderBy
         } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-        // TODO: Remplace par l'URL de ton Cloudflare Worker une fois déployé
-        const AI_WORKER_URL = "https://scorefamille.leguenicapolline.workers.dev/";
+        import {
+            SKULL_KING_ROUNDS,
+            isSkullKingGame,
+            createEmptySkullKingGrid,
+            computeSkullKingTotals,
+            renderSkullKingGridHtml,
+            updateSkullKingBadgesDom,
+            fillSkullKingDemoGrid
+        } from "./skull-king.js";
+
+        const AI_WORKER_URL = "https://scorefamille.leguenicapolline.workers.dev";
 
         const firebaseConfig = {
             apiKey: "AIzaSyDTuY2XabOJf3JvKlGCFgW97tJ54bRAHEI",
@@ -467,13 +504,14 @@
             selectedColor: COLORS[0],
             selectedMatchPlayers: new Set(),
             activeTab: 'dashboard',
-            loadedFlags: { players: false, games: false, matches: false }
+            loadedFlags: { players: false, games: false, matches: false },
+            skullKingGrid: {}
         };
 
         let winsChartInstance = null;
+        let skRaceChartInstance = null;
         let confirmCallback = null;
 
-        // --- UI HELPERS ---
         function setSyncStatus(status, label) {
             const dot = document.getElementById('sync-dot');
             const text = document.getElementById('sync-text');
@@ -526,7 +564,6 @@
             if (cb) await cb();
         });
 
-        // --- NAVIGATION ---
         function switchTab(tabName) {
             state.activeTab = tabName;
             ['dashboard', 'new-match', 'games', 'players'].forEach(t => {
@@ -552,7 +589,6 @@
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
-        // --- PICKERS JOUEURS ---
         function renderPickers() {
             const emojiPicker = document.getElementById('emoji-picker');
             emojiPicker.innerHTML = EMOJIS.map(e => `
@@ -574,38 +610,22 @@
         function selectEmoji(e) { state.selectedEmoji = e; renderPickers(); }
         function selectColor(c) { state.selectedColor = c; renderPickers(); }
 
-        // --- CRUD JOUEURS ---
         async function savePlayer() {
             const nameInput = document.getElementById('player-name-input');
             const editId = document.getElementById('edit-player-id').value;
             const name = nameInput.value.trim();
-
-            if (!name) {
-                showToast('Veuillez saisir un prénom.', 'error');
-                nameInput.focus();
-                return;
-            }
+            if (!name) return showToast('Veuillez saisir un prénom.', 'error');
 
             try {
                 if (editId) {
-                    await updateDoc(doc(db, 'players', editId), {
-                        name,
-                        emoji: state.selectedEmoji,
-                        color: state.selectedColor
-                    });
+                    await updateDoc(doc(db, 'players', editId), { name, emoji: state.selectedEmoji, color: state.selectedColor });
                     showToast('Joueur mis à jour.');
                 } else {
-                    await addDoc(collection(db, 'players'), {
-                        name,
-                        emoji: state.selectedEmoji,
-                        color: state.selectedColor,
-                        createdAt: Date.now()
-                    });
+                    await addDoc(collection(db, 'players'), { name, emoji: state.selectedEmoji, color: state.selectedColor, createdAt: Date.now() });
                     showToast(`${name} ajouté à la famille !`);
                 }
                 resetPlayerForm();
             } catch (err) {
-                console.error('Erreur savePlayer:', err);
                 showToast(`Erreur Firestore : ${err.message}`, 'error');
             }
         }
@@ -642,23 +662,15 @@
                     await deleteDoc(doc(db, 'players', id));
                     showToast('Joueur supprimé.');
                 } catch (err) {
-                    console.error(err);
                     showToast('Impossible de supprimer ce joueur.', 'error');
                 }
             });
         }
 
-        // --- CRUD JEUX + IA ---
         async function askAIForGameRules() {
             const gameName = document.getElementById('game-name-input').value.trim();
-            if (!gameName) {
-                showToast('Indiquez d’abord le nom du jeu.', 'error');
-                return;
-            }
-            if (!AI_WORKER_URL) {
-                showToast('Configurez AI_WORKER_URL dans le script (ou saisissez les règles manuellement).', 'info');
-                return;
-            }
+            if (!gameName) return showToast('Indiquez d’abord le nom du jeu.', 'error');
+            if (!AI_WORKER_URL) return showToast('Configurez AI_WORKER_URL.', 'info');
 
             const loader = document.getElementById('ai-loading');
             const btn = document.getElementById('btn-ask-ai');
@@ -676,12 +688,9 @@
                 if (data.winCondition === 'low' || data.winCondition === 'high') {
                     document.getElementById('game-win-condition').value = data.winCondition;
                 }
-                if (data.rules) {
-                    document.getElementById('game-rules-input').value = data.rules;
-                }
+                if (data.rules) document.getElementById('game-rules-input').value = data.rules;
                 showToast('Règles générées par l’IA.');
             } catch (err) {
-                console.error(err);
                 showToast('Erreur lors de l’appel IA.', 'error');
             } finally {
                 loader.classList.add('hidden');
@@ -695,12 +704,7 @@
             const name = nameInput.value.trim();
             const winCondition = document.getElementById('game-win-condition').value;
             const rules = document.getElementById('game-rules-input').value.trim();
-
-            if (!name) {
-                showToast('Veuillez saisir le nom du jeu.', 'error');
-                nameInput.focus();
-                return;
-            }
+            if (!name) return showToast('Veuillez saisir le nom du jeu.', 'error');
 
             try {
                 if (editId) {
@@ -712,7 +716,6 @@
                 }
                 resetGameForm();
             } catch (err) {
-                console.error(err);
                 showToast(`Erreur Firestore : ${err.message}`, 'error');
             }
         }
@@ -745,7 +748,6 @@
                     await deleteDoc(doc(db, 'games', id));
                     showToast('Jeu supprimé.');
                 } catch (err) {
-                    console.error(err);
                     showToast('Impossible de supprimer ce jeu.', 'error');
                 }
             });
@@ -756,16 +758,30 @@
             setTimeout(() => document.getElementById('game-name-input')?.focus(), 100);
         }
 
-        // --- PARTIES ---
-        function openNewMatch() {
-            switchTab('new-match');
+        function openNewMatch() { switchTab('new-match'); }
+
+        function getSelectedPlayersList() {
+            return state.players.filter(p => state.selectedMatchPlayers.has(p.id));
+        }
+
+        function ensureSkullKingGrid(players) {
+            if (!state.skullKingGrid || Object.keys(state.skullKingGrid).length === 0) {
+                state.skullKingGrid = createEmptySkullKingGrid(players, SKULL_KING_ROUNDS);
+                return;
+            }
+            for (let r = 1; r <= SKULL_KING_ROUNDS; r++) {
+                if (!state.skullKingGrid[r]) state.skullKingGrid[r] = {};
+                for (const p of players) {
+                    if (!state.skullKingGrid[r][p.id]) {
+                        state.skullKingGrid[r][p.id] = { bid: "", tricks: "", bonus: "" };
+                    }
+                }
+            }
         }
 
         function prepareNewMatchForm() {
             const dateInput = document.getElementById('match-date');
-            if (!dateInput.value) {
-                dateInput.value = new Date().toISOString().slice(0, 10);
-            }
+            if (!dateInput.value) dateInput.value = new Date().toISOString().slice(0, 10);
 
             const select = document.getElementById('match-game-select');
             const prevGame = select.value;
@@ -775,7 +791,6 @@
                 select.innerHTML = state.games.map(g => `<option value="${g.id}">${escapeHtml(g.name)}</option>`).join('');
                 if (prevGame && state.games.some(g => g.id === prevGame)) select.value = prevGame;
             }
-            onMatchGameChange();
 
             const picker = document.getElementById('match-players-picker');
             if (state.players.length === 0) {
@@ -792,23 +807,114 @@
                     `;
                 }).join('');
             }
-            renderMatchScoreInputs();
+
+            onMatchGameChange();
         }
 
         function onMatchGameChange() {
             const gameId = document.getElementById('match-game-select').value;
             const game = state.games.find(g => g.id === gameId);
             const box = document.getElementById('match-game-rules-box');
+
             if (!game) {
                 box.classList.add('hidden');
-                return;
+            } else {
+                box.classList.remove('hidden');
+                document.getElementById('match-game-win-badge').textContent =
+                    game.winCondition === 'low' ? 'Score le plus bas gagne' : 'Score le plus élevé gagne';
+                document.getElementById('match-game-rules-text').textContent =
+                    game.rules || 'Aucune règle enregistrée pour ce jeu.';
             }
-            box.classList.remove('hidden');
-            document.getElementById('match-game-win-badge').textContent =
-                game.winCondition === 'low' ? 'Score le plus bas gagne' : 'Score le plus élevé gagne';
-            document.getElementById('match-game-rules-text').textContent =
-                game.rules || 'Aucune règle enregistrée pour ce jeu.';
-            updateMatchLiveWinner();
+
+            const selectedPlayers = getSelectedPlayersList();
+            const skPanel = document.getElementById('skull-king-panel');
+            const simpleSection = document.getElementById('match-scores-section');
+
+            if (isSkullKingGame(game) && selectedPlayers.length > 0) {
+                simpleSection.classList.add('hidden');
+                skPanel.classList.remove('hidden');
+                ensureSkullKingGrid(selectedPlayers);
+                renderSkullKingSection(selectedPlayers, true);
+            } else {
+                skPanel.classList.add('hidden');
+                renderMatchScoreInputs(selectedPlayers);
+            }
+        }
+
+        function renderSkullKingSection(players, rebuildTable = true) {
+            const { totals, series } = computeSkullKingTotals(players, state.skullKingGrid, SKULL_KING_ROUNDS);
+            const ranked = [...players].sort((a, b) => (totals[b.id] ?? 0) - (totals[a.id] ?? 0));
+            const medals = ['👑', '🥈', '🥉', '🎲'];
+
+            document.getElementById('sk-leaderboard').innerHTML = ranked.map((p, i) => `
+                <div class="bg-cream/70 rounded-2xl p-3.5 border ${i === 0 ? 'border-teal ring-2 ring-teal/20' : 'border-wood'}">
+                    <div class="text-[11px] font-bold text-ink/60">${medals[i]} #${i + 1}</div>
+                    <div class="mt-1 flex items-center justify-between gap-2">
+                        <span class="font-extrabold text-sm truncate">${escapeHtml(p.emoji || '☠️')} ${escapeHtml(p.name)}</span>
+                        <span class="font-black text-xl tabular-nums" style="color:${escapeHtml(p.color || '#1E6F73')}">${totals[p.id] ?? 0}</span>
+                    </div>
+                </div>
+            `).join('');
+
+            const leader = ranked[0];
+            document.getElementById('sk-live-leader').textContent = leader
+                ? `En tête : ${leader.emoji || '☠️'} ${leader.name} (${totals[leader.id] ?? 0} pts)`
+                : '';
+
+            const gridContainer = document.getElementById('sk-grid-container');
+            if (rebuildTable) {
+                gridContainer.innerHTML = renderSkullKingGridHtml(players, state.skullKingGrid, SKULL_KING_ROUNDS);
+                gridContainer.querySelectorAll('.sk-cell-inp').forEach(inp => {
+                    inp.addEventListener('input', (e) => {
+                        const r = Number(e.target.dataset.skR);
+                        const pId = e.target.dataset.skP;
+                        const k = e.target.dataset.skK;
+                        if (!state.skullKingGrid[r]) state.skullKingGrid[r] = {};
+                        if (!state.skullKingGrid[r][pId]) state.skullKingGrid[r][pId] = { bid: "", tricks: "", bonus: "" };
+                        state.skullKingGrid[r][pId][k] = e.target.value;
+                        renderSkullKingSection(getSelectedPlayersList(), false);
+                    });
+                });
+            } else {
+                updateSkullKingBadgesDom(gridContainer, players, state.skullKingGrid, SKULL_KING_ROUNDS);
+            }
+
+            const labels = ['Départ', ...Array.from({ length: SKULL_KING_ROUNDS }, (_, i) => `M${i + 1}`)];
+            const datasets = players.map(p => ({
+                label: p.name,
+                data: series[p.id] || [0],
+                borderColor: p.color || '#1E6F73',
+                backgroundColor: p.color || '#1E6F73',
+                tension: 0.3,
+                borderWidth: 2.5,
+                pointRadius: 2
+            }));
+
+            const canvas = document.getElementById('skRaceChart');
+            if (!skRaceChartInstance) {
+                skRaceChartInstance = new Chart(canvas, {
+                    type: 'line',
+                    data: { labels, datasets },
+                    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+                });
+            } else {
+                skRaceChartInstance.data.labels = labels;
+                skRaceChartInstance.data.datasets = datasets;
+                skRaceChartInstance.update();
+            }
+        }
+
+        function fillSkullKingSample() {
+            const players = getSelectedPlayersList();
+            if (players.length === 0) return showToast('Sélectionnez au moins un joueur.', 'error');
+            state.skullKingGrid = fillSkullKingDemoGrid(players, SKULL_KING_ROUNDS);
+            renderSkullKingSection(players, true);
+        }
+
+        function resetSkullKingGrid() {
+            const players = getSelectedPlayersList();
+            state.skullKingGrid = createEmptySkullKingGrid(players, SKULL_KING_ROUNDS);
+            renderSkullKingSection(players, true);
         }
 
         function toggleMatchPlayer(id) {
@@ -817,11 +923,9 @@
             prepareNewMatchForm();
         }
 
-        function renderMatchScoreInputs() {
+        function renderMatchScoreInputs(selected = getSelectedPlayersList()) {
             const section = document.getElementById('match-scores-section');
             const container = document.getElementById('match-scores-inputs');
-            const selected = state.players.filter(p => state.selectedMatchPlayers.has(p.id));
-
             if (selected.length === 0) {
                 section.classList.add('hidden');
                 container.innerHTML = '';
@@ -846,16 +950,11 @@
             const gameId = document.getElementById('match-game-select').value;
             const game = state.games.find(g => g.id === gameId);
             const winLow = game?.winCondition === 'low';
-            const inputs = Array.from(document.querySelectorAll('.match-score-input'));
-            const entries = inputs
+            const entries = Array.from(document.querySelectorAll('.match-score-input'))
                 .map(inp => ({ playerId: inp.dataset.playerId, score: parseFloat(inp.value) }))
                 .filter(e => !Number.isNaN(e.score));
-
             const label = document.getElementById('match-live-winner');
-            if (entries.length === 0) {
-                label.textContent = '';
-                return;
-            }
+            if (entries.length === 0) return (label.textContent = '');
             entries.sort((a, b) => winLow ? a.score - b.score : b.score - a.score);
             const winner = state.players.find(p => p.id === entries[0].playerId);
             label.textContent = winner ? `En tête : ${winner.emoji} ${winner.name} (${entries[0].score})` : '';
@@ -865,20 +964,25 @@
             const gameId = document.getElementById('match-game-select').value;
             const date = document.getElementById('match-date').value || new Date().toISOString().slice(0, 10);
             const game = state.games.find(g => g.id === gameId);
+            const selectedPlayers = getSelectedPlayersList();
+            if (!game) return showToast('Sélectionnez un jeu.', 'error');
+            if (selectedPlayers.length < 2) return showToast('Sélectionnez au moins 2 joueurs.', 'error');
 
-            if (!game) {
-                showToast('Sélectionnez un jeu.', 'error');
-                return;
-            }
+            let scores = [];
+            let roundsGrid = null;
 
-            const scores = Array.from(document.querySelectorAll('.match-score-input')).map(inp => ({
-                playerId: inp.dataset.playerId,
-                score: parseFloat(inp.value)
-            }));
-
-            if (scores.length < 2 || scores.some(s => Number.isNaN(s.score))) {
-                showToast('Sélectionnez au moins 2 joueurs et saisissez tous les scores.', 'error');
-                return;
+            if (isSkullKingGame(game)) {
+                const { totals } = computeSkullKingTotals(selectedPlayers, state.skullKingGrid, SKULL_KING_ROUNDS);
+                scores = selectedPlayers.map(p => ({ playerId: p.id, score: totals[p.id] ?? 0 }));
+                roundsGrid = state.skullKingGrid;
+            } else {
+                scores = Array.from(document.querySelectorAll('.match-score-input')).map(inp => ({
+                    playerId: inp.dataset.playerId,
+                    score: parseFloat(inp.value)
+                }));
+                if (scores.some(s => Number.isNaN(s.score))) {
+                    return showToast('Saisissez tous les scores.', 'error');
+                }
             }
 
             const winLow = game.winCondition === 'low';
@@ -891,13 +995,14 @@
                     date,
                     scores,
                     winnerId,
+                    roundsGrid,
                     createdAt: Date.now()
                 });
                 state.selectedMatchPlayers.clear();
+                state.skullKingGrid = {};
                 showToast('Partie enregistrée !');
                 switchTab('dashboard');
             } catch (err) {
-                console.error(err);
                 showToast(`Erreur Firestore : ${err.message}`, 'error');
             }
         }
@@ -908,13 +1013,11 @@
                     await deleteDoc(doc(db, 'matches', id));
                     showToast('Partie supprimée.');
                 } catch (err) {
-                    console.error(err);
                     showToast('Impossible de supprimer cette partie.', 'error');
                 }
             });
         }
 
-        // --- RENDU ---
         function renderAll() {
             renderPlayers();
             renderGames();
@@ -926,10 +1029,9 @@
         function renderPlayers() {
             const grid = document.getElementById('players-list-grid');
             if (state.players.length === 0) {
-                grid.innerHTML = '<div class="col-span-full bg-white rounded-3xl p-8 text-center text-ink/60 border border-wood/70">Aucun joueur pour l’instant. Ajoutez le premier ci-dessus !</div>';
+                grid.innerHTML = '<div class="col-span-full bg-white rounded-3xl p-8 text-center text-ink/60 border border-wood/70">Aucun joueur pour l’instant.</div>';
                 return;
             }
-
             grid.innerHTML = state.players.map(p => {
                 const matchesPlayed = state.matches.filter(m => m.scores?.some(s => s.playerId === p.id)).length;
                 const wins = state.matches.filter(m => m.winnerId === p.id).length;
@@ -946,12 +1048,8 @@
                             </div>
                         </div>
                         <div class="flex items-center gap-1 shrink-0">
-                            <button onclick="editPlayer('${p.id}')" class="p-2 rounded-xl hover:bg-wood/60 text-ink/60" title="Modifier">
-                                <i data-lucide="pencil" class="w-4 h-4"></i>
-                            </button>
-                            <button onclick="deletePlayer('${p.id}')" class="p-2 rounded-xl hover:bg-coral-soft text-coral" title="Supprimer">
-                                <i data-lucide="trash-2" class="w-4 h-4"></i>
-                            </button>
+                            <button onclick="editPlayer('${p.id}')" class="p-2 rounded-xl hover:bg-wood/60 text-ink/60"><i data-lucide="pencil" class="w-4 h-4"></i></button>
+                            <button onclick="deletePlayer('${p.id}')" class="p-2 rounded-xl hover:bg-coral-soft text-coral"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
                         </div>
                     </div>
                 `;
@@ -961,10 +1059,9 @@
         function renderGames() {
             const grid = document.getElementById('games-list-grid');
             if (state.games.length === 0) {
-                grid.innerHTML = '<div class="col-span-full bg-white rounded-3xl p-8 text-center text-ink/60 border border-wood/70">Aucun jeu enregistré. Ajoutez votre premier jeu ci-dessus !</div>';
+                grid.innerHTML = '<div class="col-span-full bg-white rounded-3xl p-8 text-center text-ink/60 border border-wood/70">Aucun jeu enregistré.</div>';
                 return;
             }
-
             grid.innerHTML = state.games.map(g => `
                 <div class="bg-white rounded-3xl p-5 card-shadow border border-wood/70 flex flex-col justify-between gap-4">
                     <div class="space-y-2">
@@ -977,12 +1074,8 @@
                         <p class="text-sm text-ink/70 whitespace-pre-line">${escapeHtml(g.rules || 'Pas de règles renseignées.')}</p>
                     </div>
                     <div class="flex items-center justify-end gap-1 pt-2 border-t border-wood/60">
-                        <button onclick="editGame('${g.id}')" class="px-3 py-1.5 rounded-xl hover:bg-wood/60 text-xs font-bold text-ink/70 flex items-center gap-1">
-                            <i data-lucide="pencil" class="w-3.5 h-3.5"></i> Modifier
-                        </button>
-                        <button onclick="deleteGame('${g.id}')" class="px-3 py-1.5 rounded-xl hover:bg-coral-soft text-xs font-bold text-coral flex items-center gap-1">
-                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Supprimer
-                        </button>
+                        <button onclick="editGame('${g.id}')" class="px-3 py-1.5 rounded-xl hover:bg-wood/60 text-xs font-bold text-ink/70 flex items-center gap-1"><i data-lucide="pencil" class="w-3.5 h-3.5"></i> Modifier</button>
+                        <button onclick="deleteGame('${g.id}')" class="px-3 py-1.5 rounded-xl hover:bg-coral-soft text-xs font-bold text-coral flex items-center gap-1"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Supprimer</button>
                     </div>
                 </div>
             `).join('');
@@ -1001,40 +1094,23 @@
 
             const champEl = document.getElementById('kpi-champion');
             if (stats.length > 0 && stats[0].wins > 0) {
-                champEl.innerHTML = `
-                    <span class="text-3xl">${escapeHtml(stats[0].player.emoji || '👑')}</span>
-                    <div>
-                        <div class="font-display font-extrabold text-2xl leading-tight">${escapeHtml(stats[0].player.name)}</div>
-                        <div class="text-sm text-teal-soft/90">${stats[0].wins} victoire${stats[0].wins > 1 ? 's' : ''} (${stats[0].rate}%)</div>
-                    </div>
-                `;
+                champEl.innerHTML = `<span class="text-3xl">${escapeHtml(stats[0].player.emoji || '👑')}</span><div><div class="font-display font-extrabold text-2xl leading-tight">${escapeHtml(stats[0].player.name)}</div><div class="text-sm text-teal-soft/90">${stats[0].wins} victoire${stats[0].wins > 1 ? 's' : ''} (${stats[0].rate}%)</div></div>`;
             } else {
-                champEl.innerHTML = `
-                    <span class="text-3xl">👑</span>
-                    <div>
-                        <div class="font-display font-extrabold text-2xl leading-tight">Aucun</div>
-                        <div class="text-sm text-teal-soft/90">Jouez votre première partie !</div>
-                    </div>
-                `;
+                champEl.innerHTML = `<span class="text-3xl">👑</span><div><div class="font-display font-extrabold text-2xl leading-tight">Aucun</div><div class="text-sm text-teal-soft/90">Jouez votre première partie !</div></div>`;
             }
 
             const tbody = document.getElementById('leaderboard-body');
-            if (stats.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="5" class="py-6 text-center text-ink/50">Ajoutez des joueurs pour voir le classement.</td></tr>';
-            } else {
-                tbody.innerHTML = stats.map((row, idx) => `
+            tbody.innerHTML = stats.length === 0
+                ? '<tr><td colspan="5" class="py-6 text-center text-ink/50">Ajoutez des joueurs pour voir le classement.</td></tr>'
+                : stats.map((row, idx) => `
                     <tr>
                         <td class="py-3 pr-2 font-bold text-ink/60">${idx + 1}</td>
-                        <td class="py-3 px-2 font-bold flex items-center gap-2">
-                            <span>${escapeHtml(row.player.emoji || '🎲')}</span>
-                            <span>${escapeHtml(row.player.name)}</span>
-                        </td>
+                        <td class="py-3 px-2 font-bold flex items-center gap-2"><span>${escapeHtml(row.player.emoji || '🎲')}</span><span>${escapeHtml(row.player.name)}</span></td>
                         <td class="py-3 px-2 text-center font-extrabold text-teal-dark">${row.wins}</td>
                         <td class="py-3 px-2 text-center text-ink/70">${row.played}</td>
                         <td class="py-3 pl-2 text-right font-semibold text-ink/70">${row.rate}%</td>
                     </tr>
                 `).join('');
-            }
 
             renderWinsChart(stats);
             renderRecords();
@@ -1045,86 +1121,38 @@
             const canvas = document.getElementById('winsChart');
             const emptyMsg = document.getElementById('chart-empty');
             const activeStats = stats.filter(s => s.wins > 0);
-
-            if (winsChartInstance) {
-                winsChartInstance.destroy();
-                winsChartInstance = null;
-            }
-
-            if (activeStats.length === 0) {
-                canvas.classList.add('hidden');
-                emptyMsg.classList.remove('hidden');
-                return;
-            }
-
-            canvas.classList.remove('hidden');
-            emptyMsg.classList.add('hidden');
-
+            if (winsChartInstance) { winsChartInstance.destroy(); winsChartInstance = null; }
+            if (activeStats.length === 0) { canvas.classList.add('hidden'); emptyMsg.classList.remove('hidden'); return; }
+            canvas.classList.remove('hidden'); emptyMsg.classList.add('hidden');
             winsChartInstance = new Chart(canvas, {
                 type: 'doughnut',
                 data: {
                     labels: activeStats.map(s => `${s.player.emoji} ${s.player.name}`),
-                    datasets: [{
-                        data: activeStats.map(s => s.wins),
-                        backgroundColor: activeStats.map(s => s.player.color || '#1E6F73'),
-                        borderWidth: 2,
-                        borderColor: '#FFFFFF'
-                    }]
+                    datasets: [{ data: activeStats.map(s => s.wins), backgroundColor: activeStats.map(s => s.player.color || '#1E6F73'), borderWidth: 2, borderColor: '#FFFFFF' }]
                 },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    plugins: { legend: { position: 'bottom' } }
-                }
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
             });
         }
 
         function renderRecords() {
             const grid = document.getElementById('records-grid');
-            if (state.games.length === 0 || state.matches.length === 0) {
-                grid.innerHTML = '<div class="col-span-full bg-white rounded-3xl p-6 text-center text-sm text-ink/50 border border-wood/70">Aucun record pour le moment.</div>';
-                return;
-            }
-
             const cards = state.games.map(g => {
                 const gameMatches = state.matches.filter(m => m.gameId === g.id);
                 if (gameMatches.length === 0) return '';
                 const winLow = g.winCondition === 'low';
                 let best = null;
-                gameMatches.forEach(m => {
-                    (m.scores || []).forEach(s => {
-                        if (!best || (winLow ? s.score < best.score : s.score > best.score)) {
-                            best = { playerId: s.playerId, score: s.score };
-                        }
-                    });
-                });
+                gameMatches.forEach(m => (m.scores || []).forEach(s => {
+                    if (!best || (winLow ? s.score < best.score : s.score > best.score)) best = { playerId: s.playerId, score: s.score };
+                }));
                 const player = state.players.find(p => p.id === best?.playerId);
-                return `
-                    <div class="bg-white rounded-3xl p-5 card-shadow border border-wood/70">
-                        <div class="text-xs font-bold uppercase tracking-wider text-ink/50">${escapeHtml(g.name)}</div>
-                        <div class="mt-2 flex items-center justify-between">
-                            <div class="font-display font-extrabold text-lg text-ink flex items-center gap-2">
-                                <span>${escapeHtml(player?.emoji || '🏅')}</span>
-                                <span>${escapeHtml(player?.name || 'Joueur')}</span>
-                            </div>
-                            <span class="font-display font-black text-xl text-coral">${best?.score ?? '-'}</span>
-                        </div>
-                    </div>
-                `;
+                return `<div class="bg-white rounded-3xl p-5 card-shadow border border-wood/70"><div class="text-xs font-bold uppercase tracking-wider text-ink/50">${escapeHtml(g.name)}</div><div class="mt-2 flex items-center justify-between"><div class="font-display font-extrabold text-lg text-ink flex items-center gap-2"><span>${escapeHtml(player?.emoji || '🏅')}</span><span>${escapeHtml(player?.name || 'Joueur')}</span></div><span class="font-display font-black text-xl text-coral">${best?.score ?? '-'}</span></div></div>`;
             }).filter(Boolean);
-
-            grid.innerHTML = cards.length > 0
-                ? cards.join('')
-                : '<div class="col-span-full bg-white rounded-3xl p-6 text-center text-sm text-ink/50 border border-wood/70">Aucun record pour le moment.</div>';
+            grid.innerHTML = cards.length > 0 ? cards.join('') : '<div class="col-span-full bg-white rounded-3xl p-6 text-center text-sm text-ink/50 border border-wood/70">Aucun record pour le moment.</div>';
         }
 
         function renderHistory() {
             const list = document.getElementById('history-list');
-            if (state.matches.length === 0) {
-                list.innerHTML = '<p class="text-sm text-ink/50 text-center py-4">Aucune partie enregistrée.</p>';
-                return;
-            }
-
+            if (state.matches.length === 0) return (list.innerHTML = '<p class="text-sm text-ink/50 text-center py-4">Aucune partie enregistrée.</p>');
             list.innerHTML = state.matches.slice(0, 15).map(m => {
                 const game = state.games.find(g => g.id === m.gameId);
                 const winner = state.players.find(p => p.id === m.winnerId);
@@ -1132,102 +1160,43 @@
                     const p = state.players.find(pl => pl.id === s.playerId);
                     return `${escapeHtml(p?.emoji || '')} ${escapeHtml(p?.name || 'Joueur')} : <strong>${s.score}</strong>`;
                 }).join(' · ');
-
-                return `
-                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-cream/70 border border-wood/70 rounded-2xl p-4">
-                        <div class="space-y-1">
-                            <div class="flex items-center gap-2 flex-wrap">
-                                <span class="font-display font-extrabold text-base text-ink">${escapeHtml(game?.name || 'Jeu')}</span>
-                                <span class="text-xs text-ink/50">${escapeHtml(m.date || '')}</span>
-                                ${winner ? `<span class="text-xs font-bold bg-mustard-soft text-mustard-dark px-2 py-0.5 rounded-full">🏆 ${escapeHtml(winner.name)}</span>` : ''}
-                            </div>
-                            <p class="text-xs text-ink/75">${scoresText}</p>
-                        </div>
-                        <button onclick="deleteMatch('${m.id}')" class="self-end sm:self-center p-2 rounded-xl hover:bg-coral-soft text-coral" title="Supprimer">
-                            <i data-lucide="trash-2" class="w-4 h-4"></i>
-                        </button>
-                    </div>
-                `;
+                return `<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-cream/70 border border-wood/70 rounded-2xl p-4"><div class="space-y-1"><div class="flex items-center gap-2 flex-wrap"><span class="font-display font-extrabold text-base text-ink">${escapeHtml(game?.name || 'Jeu')}</span><span class="text-xs text-ink/50">${escapeHtml(m.date || '')}</span>${winner ? `<span class="text-xs font-bold bg-mustard-soft text-mustard-dark px-2 py-0.5 rounded-full">🏆 ${escapeHtml(winner.name)}</span>` : ''}</div><p class="text-xs text-ink/75">${scoresText}</p></div><button onclick="deleteMatch('${m.id}')" class="self-end sm:self-center p-2 rounded-xl hover:bg-coral-soft text-coral"><i data-lucide="trash-2" class="w-4 h-4"></i></button></div>`;
             }).join('');
         }
 
-        // --- ÉCOUTE TEMPS RÉEL FIRESTORE ---
         function markLoaded(key) {
             state.loadedFlags[key] = true;
             if (state.loadedFlags.players && state.loadedFlags.games && state.loadedFlags.matches) {
                 document.getElementById('loading-overlay').classList.add('hidden');
-                if (document.getElementById('view-dashboard').classList.contains('hidden') &&
-                    document.getElementById('view-games').classList.contains('hidden') &&
-                    document.getElementById('view-players').classList.contains('hidden') &&
-                    document.getElementById('view-new-match').classList.contains('hidden')) {
-                    switchTab('dashboard');
-                }
                 renderAll();
             }
         }
 
         function startListeners() {
             setSyncStatus('syncing', 'Synchro...');
-
             onSnapshot(query(collection(db, 'players'), orderBy('createdAt', 'asc')), snap => {
                 state.players = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-                setSyncStatus('ok', 'Synchronisé');
-                markLoaded('players');
-                renderAll();
-            }, err => {
-                console.error('Firestore players error:', err);
-                setSyncStatus('error', 'Erreur base');
-                showToast(`Erreur lecture joueurs : ${err.message}`, 'error');
-                markLoaded('players');
-            });
+                setSyncStatus('ok', 'Synchronisé'); markLoaded('players'); renderAll();
+            }, err => { setSyncStatus('error', 'Erreur base'); showToast(`Erreur joueurs : ${err.message}`, 'error'); markLoaded('players'); });
 
             onSnapshot(query(collection(db, 'games'), orderBy('createdAt', 'asc')), snap => {
                 state.games = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-                setSyncStatus('ok', 'Synchronisé');
-                markLoaded('games');
-                renderAll();
-            }, err => {
-                console.error('Firestore games error:', err);
-                setSyncStatus('error', 'Erreur base');
-                showToast(`Erreur lecture jeux : ${err.message}`, 'error');
-                markLoaded('games');
-            });
+                setSyncStatus('ok', 'Synchronisé'); markLoaded('games'); renderAll();
+            }, err => { setSyncStatus('error', 'Erreur base'); showToast(`Erreur jeux : ${err.message}`, 'error'); markLoaded('games'); });
 
             onSnapshot(query(collection(db, 'matches'), orderBy('createdAt', 'desc')), snap => {
                 state.matches = snap.docs.map(d => ({ id: d.id, ...d.data() }));
-                setSyncStatus('ok', 'Synchronisé');
-                markLoaded('matches');
-                renderAll();
-            }, err => {
-                console.error('Firestore matches error:', err);
-                setSyncStatus('error', 'Erreur base');
-                showToast(`Erreur lecture parties : ${err.message}`, 'error');
-                markLoaded('matches');
-            });
+                setSyncStatus('ok', 'Synchronisé'); markLoaded('matches'); renderAll();
+            }, err => { setSyncStatus('error', 'Erreur base'); showToast(`Erreur parties : ${err.message}`, 'error'); markLoaded('matches'); });
         }
 
-        // Exposition globale pour les attributs onclick du HTML
         Object.assign(window, {
-            switchTab,
-            openNewMatch,
-            openQuickAddGame,
-            onMatchGameChange,
-            toggleMatchPlayer,
-            updateMatchLiveWinner,
-            saveMatch,
-            deleteMatch,
-            askAIForGameRules,
-            saveGame,
-            editGame,
-            resetGameForm,
-            deleteGame,
-            savePlayer,
-            editPlayer,
-            resetPlayerForm,
-            deletePlayer,
-            selectEmoji,
-            selectColor,
-            closeConfirmModal
+            switchTab, openNewMatch, openQuickAddGame, onMatchGameChange,
+            toggleMatchPlayer, updateMatchLiveWinner, saveMatch, deleteMatch,
+            fillSkullKingSample, resetSkullKingGrid,
+            askAIForGameRules, saveGame, editGame, resetGameForm, deleteGame,
+            savePlayer, editPlayer, resetPlayerForm, deletePlayer,
+            selectEmoji, selectColor, closeConfirmModal
         });
 
         renderPickers();
