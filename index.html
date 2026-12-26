@@ -473,25 +473,24 @@
     <div id="toast-container" class="fixed top-20 right-4 z-50 flex flex-col gap-2 pointer-events-none max-w-xs w-full"></div>
 
     <!-- Script Principal (ES Module avec Firebase) -->
-    <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, collection, doc, addDoc, updateDoc, deleteDoc, onSnapshot, getDocs } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+  import { getFirestore, collection, addDoc, getDocs, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-        // --- ÉTAT GLOBAL ---
-        const state = {
-            players: [],
-            games: [],
-            matches: [],
-            selectedEmoji: '🦊',
-            selectedColor: '#1E6F73',
-            currentTab: 'dashboard',
-            chartInstance: null,
-            user: null,
-            appId: typeof __app_id !== 'undefined' ? __app_id : 'scorefamille-app',
-            db: null,
-            auth: null
-        };
+  const firebaseConfig = {
+    apiKey: "AIzaSyDTuY2XabOJf3JvKlGCFgW97tJ54bRAHEI",
+    authDomain: "scorefamille-d26d8.firebaseapp.com",
+    projectId: "scorefamille-d26d8",
+    storageBucket: "scorefamille-d26d8.firebasestorage.app",
+    messagingSenderId: "873164218173",
+    appId: "1:873164218173:web:9ca1f5f38c0eb1fe4cef54",
+    measurementId: "G-5P8LWL8V0W"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getFirestore(app);
+  window.scoreFamilleDb = { db, collection, addDoc, getDocs, onSnapshot };
+</script>
 
         const EMOJIS = ['🦊', '🐼', '🦁', '🐸', '🦉', '🦄', '🐱', '🐶', '👑', '🚀', '🌟', '🎲'];
         const COLORS = ['#1E6F73', '#E76F51', '#E9C46A', '#2A9D8F', '#6D597A', '#457B9D'];
