@@ -331,8 +331,32 @@
             measurementId: "G-5P8LWL8V0W"
         };
 
-        const EMOJIS = ['🦊', '🐼', '🦁', '🐸', '🦉', '🦄', '🐱', '🐶', '👑', '🚀', '🌟', '🎲'];
-        const COLORS = ['#1E6F73', '#E76F51', '#E9C46A', '#2A9D8F', '#6D597A', '#457B9D'];
+        const EMOJIS = [
+    // Animaux
+    '🦊', '🐼', '🦁', '🐸', '🦉', '🦄', '🐱', '🐶', '🐰', '🐻', '🐨', '🐯',
+    '🐺', '🐧', '🐙', '🦖', '🦋', '🐢', '🐝', '🐬',
+    // Jeux & fun
+    '👑', '🚀', '🌟', '🎲', '🃏', '♟️', '🎯', '🏆', '🎮', '⚡', '🔥', '🌈',
+    '🍀', '🎭', 'PIRATE' === 'x' ? '' : '☠️', '🧙', '🤖', '👻', '🍕', '☕'
+].filter(Boolean);
+        const COLORS = [
+    '#1E6F73', // Teal (défaut)
+    '#2A9D8F', // Turquoise
+    '#16A34A', // Vert émeraude
+    '#84CC16', // Vert lime
+    '#E9C46A', // Moutarde
+    '#F59E0B', // Ambre
+    '#F97316', // Orange vif
+    '#E76F51', // Corail
+    '#DC2626', // Rouge rubis
+    '#EC4899', // Rose
+    '#A855F7', // Violet
+    '#6D597A', // Prune
+    '#6366F1', // Indigo
+    '#457B9D', // Bleu acier
+    '#0EA5E9', // Bleu ciel
+    '#2B2D42'  // Encre / Anthracite
+];
         const TEAM_COLORS = ['#1E6F73', '#E76F51', '#C99E35', '#457B9D', '#6D597A'];
 
         const state = {
