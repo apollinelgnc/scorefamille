@@ -147,7 +147,7 @@
             </div>
 
             <div class="space-y-4">
-                <h2 class="font-display font-extrabold text-xl text-ink">Records par jeu</h2>
+                <h2 class="font-display font-extrabold text-xl text-ink">Records & High scores par jeu</h2>
                 <div id="records-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
             </div>
 
@@ -157,16 +157,18 @@
             </div>
         </section>
 
-        <!-- NOUVELLE PARTIE -->
+        <!-- NOUVELLE PARTIE / MODIFICATION PARTIE -->
         <section id="view-new-match" class="hidden fade-in max-w-5xl mx-auto">
             <div class="bg-white rounded-3xl p-5 sm:p-8 card-shadow border border-wood/70 space-y-6">
                 <div class="flex items-center justify-between border-b border-wood pb-4">
                     <div>
-                        <h2 class="font-display font-extrabold text-2xl text-ink">Nouvelle partie</h2>
-                        <p class="text-sm text-ink/60">Enregistrez les scores en solo ou par équipe</p>
+                        <h2 id="match-form-title" class="font-display font-extrabold text-2xl text-ink">Nouvelle partie</h2>
+                        <p class="text-sm text-ink/60">Solo (1 joueur accepté pour un record/flipper) ou par équipe</p>
                     </div>
-                    <button onclick="switchTab('dashboard')" class="p-2 rounded-xl hover:bg-wood/60 text-ink/60"><i data-lucide="x" class="w-5 h-5"></i></button>
+                    <button onclick="cancelMatchEdit()" class="p-2 rounded-xl hover:bg-wood/60 text-ink/60"><i data-lucide="x" class="w-5 h-5"></i></button>
                 </div>
+
+                <input type="hidden" id="edit-match-id" value="">
 
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div class="sm:col-span-2">
@@ -191,9 +193,12 @@
                 </div>
 
                 <div id="match-game-rules-box" class="hidden bg-teal-soft/70 border border-teal/20 rounded-2xl p-4 space-y-1">
-                    <div class="flex items-center justify-between">
+                    <div class="flex items-center justify-between flex-wrap gap-2">
                         <span class="text-xs font-bold uppercase tracking-wider text-teal">Rappel des scores</span>
-                        <span id="match-game-win-badge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-white text-teal-dark"></span>
+                        <div class="flex items-center gap-2">
+                            <span id="match-game-highscore-badge" class="hidden text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-mustard-soft text-mustard-dark"></span>
+                            <span id="match-game-win-badge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-white text-teal-dark"></span>
+                        </div>
                     </div>
                     <p id="match-game-rules-text" class="text-sm text-ink/80 whitespace-pre-line"></p>
                 </div>
@@ -237,8 +242,8 @@
                 </div>
 
                 <div class="pt-2 flex flex-col sm:flex-row gap-3">
-                    <button type="button" onclick="saveMatch()" class="flex-1 bg-coral hover:bg-coral-light text-white font-display font-extrabold py-3.5 px-6 rounded-2xl">Enregistrer la partie</button>
-                    <button type="button" onclick="switchTab('dashboard')" class="px-6 py-3.5 rounded-2xl bg-wood/60 text-ink/80 font-bold text-sm">Annuler</button>
+                    <button id="btn-save-match" type="button" onclick="saveMatch()" class="flex-1 bg-coral hover:bg-coral-light text-white font-display font-extrabold py-3.5 px-6 rounded-2xl">Enregistrer la partie</button>
+                    <button type="button" onclick="cancelMatchEdit()" class="px-6 py-3.5 rounded-2xl bg-wood/60 text-ink/80 font-bold text-sm">Annuler</button>
                 </div>
             </div>
         </section>
@@ -249,7 +254,7 @@
             <div class="bg-white rounded-3xl p-5 sm:p-6 card-shadow border border-wood/70 space-y-4">
                 <input type="hidden" id="edit-game-id" value="">
                 <div class="flex flex-col sm:flex-row gap-3">
-                    <input type="text" id="game-name-input" placeholder="Ex : Skull King, Skyjo..." class="flex-1 bg-cream border border-wood rounded-2xl px-4 py-3 text-sm font-semibold">
+                    <input type="text" id="game-name-input" placeholder="Ex : Flipper, Skull King, Skyjo..." class="flex-1 bg-cream border border-wood rounded-2xl px-4 py-3 text-sm font-semibold">
                     <button type="button" id="btn-ask-ai" onclick="askAIForGameRules()" class="bg-teal text-white font-display font-bold px-5 py-3 rounded-2xl text-sm">Demander à l'IA</button>
                 </div>
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -259,6 +264,19 @@
                     </select>
                     <textarea id="game-rules-input" rows="3" placeholder="Règles de comptage..." class="md:col-span-2 bg-cream border border-wood rounded-2xl px-4 py-3 text-sm"></textarea>
                 </div>
+
+                <div class="bg-mustard-soft/50 border border-mustard/40 rounded-2xl p-4 space-y-3">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-xs font-extrabold uppercase tracking-wider text-mustard-dark">🕹️ High score du jeu (optionnel)</span>
+                        <button type="button" onclick="clearGameHighScoreInputs()" class="text-xs font-bold text-ink/60 hover:text-ink">Effacer</button>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <input type="number" step="any" id="game-highscore-input" placeholder="Ex : 148500" class="bg-white border border-wood rounded-xl px-3.5 py-2.5 text-sm font-bold">
+                        <input type="text" id="game-highscore-holder-input" placeholder="Détenteur (ex : Léo, Invité)" class="bg-white border border-wood rounded-xl px-3.5 py-2.5 text-sm font-semibold">
+                        <input type="date" id="game-highscore-date-input" class="bg-white border border-wood rounded-xl px-3.5 py-2.5 text-sm font-semibold">
+                    </div>
+                </div>
+
                 <div class="flex justify-end gap-3">
                     <button type="button" id="btn-cancel-edit-game" onclick="resetGameForm()" class="hidden px-4 py-2.5 rounded-xl bg-wood/60 text-sm font-bold">Annuler</button>
                     <button type="button" onclick="saveGame()" class="bg-coral text-white font-display font-bold px-6 py-2.5 rounded-2xl text-sm">Sauvegarder le jeu</button>
@@ -321,6 +339,7 @@
             players: [], games: [], matches: [],
             selectedEmoji: EMOJIS[0], selectedColor: COLORS[0],
             selectedMatchPlayers: new Set(),
+            pendingScoreMap: {},
             matchMode: 'solo',
             teams: [
                 { id: 't1', name: 'Équipe 1', color: TEAM_COLORS[0], playerIds: [], score: '' },
@@ -385,6 +404,75 @@
             if (tab === 'new-match') prepareNewMatchForm();
         }
 
+        function openNewMatch() {
+            resetMatchForm();
+            switchTab('new-match');
+        }
+
+        function cancelMatchEdit() {
+            resetMatchForm();
+            switchTab('dashboard');
+        }
+
+        function resetMatchForm() {
+            document.getElementById('edit-match-id').value = '';
+            document.getElementById('match-form-title').textContent = 'Nouvelle partie';
+            document.getElementById('btn-save-match').textContent = 'Enregistrer la partie';
+            document.getElementById('match-date').value = new Date().toISOString().slice(0, 10);
+            state.selectedMatchPlayers.clear();
+            state.pendingScoreMap = {};
+            state.matchMode = 'solo';
+            state.teams = [
+                { id: 't1', name: 'Équipe 1', color: TEAM_COLORS[0], playerIds: [], score: '' },
+                { id: 't2', name: 'Équipe 2', color: TEAM_COLORS[1], playerIds: [], score: '' }
+            ];
+            state.skullKingGrid = {};
+            state.skullKingRoundBets = {};
+        }
+
+        function editMatch(id) {
+            const m = state.matches.find(x => x.id === id);
+            if (!m) return showToast('Partie introuvable.', 'error');
+            resetMatchForm();
+            document.getElementById('edit-match-id').value = m.id;
+            document.getElementById('match-form-title').textContent = 'Modifier la partie';
+            document.getElementById('btn-save-match').textContent = 'Mettre à jour la partie';
+            if (m.date) document.getElementById('match-date').value = m.date;
+
+            const sel = document.getElementById('match-game-select');
+            sel.innerHTML = state.games.length ? state.games.map(g => `<option value="${g.id}">${escapeHtml(g.name)}</option>`).join('') : '<option value="">Ajoutez un jeu</option>';
+            if (m.gameId && state.games.some(g => g.id === m.gameId)) sel.value = m.gameId;
+
+            if (m.mode === 'team' && Array.isArray(m.teams) && m.teams.length) {
+                state.matchMode = 'team';
+                state.teams = m.teams.map((t, idx) => ({
+                    id: t.id || `t_${idx + 1}`,
+                    name: t.name || `Équipe ${idx + 1}`,
+                    color: t.color || TEAM_COLORS[idx % TEAM_COLORS.length],
+                    playerIds: Array.isArray(t.playerIds) ? [...t.playerIds] : [],
+                    score: t.score ?? ''
+                }));
+                state.teams.forEach(t => t.playerIds.forEach(pid => state.selectedMatchPlayers.add(pid)));
+            } else {
+                state.matchMode = 'solo';
+                (m.scores || []).forEach(s => {
+                    state.selectedMatchPlayers.add(s.playerId);
+                    state.pendingScoreMap[s.playerId] = s.score;
+                });
+                if (m.roundsGrid && typeof m.roundsGrid === 'object') {
+                    state.skullKingGrid = structuredClone(m.roundsGrid);
+                }
+                if (m.roundBets && typeof m.roundBets === 'object') {
+                    state.skullKingRoundBets = structuredClone(m.roundBets);
+                }
+            }
+
+            state.activeTab = 'new-match';
+            ['dashboard', 'new-match', 'games', 'players'].forEach(t => document.getElementById(`view-${t}`)?.classList.toggle('hidden', t !== 'new-match'));
+            prepareNewMatchForm();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
         function renderPickers() {
             document.getElementById('emoji-picker').innerHTML = EMOJIS.map(e => `<button type="button" onclick="selectEmoji('${e}')" class="w-8 h-8 rounded-xl ${state.selectedEmoji === e ? 'bg-teal text-white' : 'hover:bg-wood/70'}">${e}</button>`).join('');
             document.getElementById('color-picker').innerHTML = COLORS.map(c => `<button type="button" onclick="selectColor('${c}')" style="background:${c}" class="w-6 h-6 rounded-full ${state.selectedColor === c ? 'ring-2 ring-offset-2 ring-ink' : ''}"></button>`).join('');
@@ -392,10 +480,57 @@
         function selectEmoji(e) { state.selectedEmoji = e; renderPickers(); }
         function selectColor(c) { state.selectedColor = c; renderPickers(); }
 
-        function setMatchMode(mode) {
-            state.matchMode = mode;
-            prepareNewMatchForm();
+        function resetPlayerForm() {
+            document.getElementById('edit-player-id').value = '';
+            document.getElementById('player-name-input').value = '';
+            state.selectedEmoji = EMOJIS[0];
+            state.selectedColor = COLORS[0];
+            document.getElementById('btn-cancel-edit-player').classList.add('hidden');
+            renderPickers();
         }
+
+        function editPlayer(id) {
+            const p = state.players.find(x => x.id === id);
+            if (!p) return;
+            document.getElementById('edit-player-id').value = p.id;
+            document.getElementById('player-name-input').value = p.name || '';
+            state.selectedEmoji = EMOJIS.includes(p.emoji) ? p.emoji : EMOJIS[0];
+            state.selectedColor = COLORS.includes(p.color) ? p.color : COLORS[0];
+            document.getElementById('btn-cancel-edit-player').classList.remove('hidden');
+            renderPickers();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function clearGameHighScoreInputs() {
+            document.getElementById('game-highscore-input').value = '';
+            document.getElementById('game-highscore-holder-input').value = '';
+            document.getElementById('game-highscore-date-input').value = '';
+        }
+
+        function resetGameForm() {
+            document.getElementById('edit-game-id').value = '';
+            document.getElementById('game-name-input').value = '';
+            document.getElementById('game-win-condition').value = 'high';
+            document.getElementById('game-rules-input').value = '';
+            clearGameHighScoreInputs();
+            document.getElementById('btn-cancel-edit-game').classList.add('hidden');
+        }
+
+        function editGame(id) {
+            const g = state.games.find(x => x.id === id);
+            if (!g) return;
+            document.getElementById('edit-game-id').value = g.id;
+            document.getElementById('game-name-input').value = g.name || '';
+            document.getElementById('game-win-condition').value = g.winCondition || 'high';
+            document.getElementById('game-rules-input').value = g.rules || '';
+            document.getElementById('game-highscore-input').value = g.highScore?.score ?? '';
+            document.getElementById('game-highscore-holder-input').value = g.highScore?.holderName || '';
+            document.getElementById('game-highscore-date-input').value = g.highScore?.date || '';
+            document.getElementById('btn-cancel-edit-game').classList.remove('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function setMatchMode(mode) { state.matchMode = mode; prepareNewMatchForm(); }
         function addTeam() {
             const idx = state.teams.length + 1;
             state.teams.push({ id: `t_${Date.now()}`, name: `Équipe ${idx}`, color: TEAM_COLORS[(idx - 1) % TEAM_COLORS.length], playerIds: [], score: '' });
@@ -416,8 +551,13 @@
         function updateTeamScore(teamId, v) { const t = state.teams.find(x => x.id === teamId); if (t) t.score = v; }
         function getSelectedPlayersList() { return state.players.filter(p => state.selectedMatchPlayers.has(p.id)); }
         function toggleMatchPlayer(id) {
-            if (state.selectedMatchPlayers.has(id)) { state.selectedMatchPlayers.delete(id); state.teams.forEach(t => t.playerIds = t.playerIds.filter(x => x !== id)); }
-            else state.selectedMatchPlayers.add(id);
+            if (state.selectedMatchPlayers.has(id)) {
+                state.selectedMatchPlayers.delete(id);
+                delete state.pendingScoreMap[id];
+                state.teams.forEach(t => t.playerIds = t.playerIds.filter(x => x !== id));
+            } else {
+                state.selectedMatchPlayers.add(id);
+            }
             prepareNewMatchForm();
         }
 
@@ -462,6 +602,22 @@
 
         function onMatchGameChange() {
             const game = state.games.find(g => g.id === document.getElementById('match-game-select').value);
+            const rulesBox = document.getElementById('match-game-rules-box');
+            const hsBadge = document.getElementById('match-game-highscore-badge');
+            if (!game) {
+                rulesBox.classList.add('hidden');
+            } else {
+                rulesBox.classList.remove('hidden');
+                document.getElementById('match-game-win-badge').textContent = game.winCondition === 'low' ? 'Score bas' : 'Score haut';
+                document.getElementById('match-game-rules-text').textContent = game.rules || 'Aucune règle enregistrée.';
+                if (game.highScore && typeof game.highScore.score === 'number') {
+                    hsBadge.textContent = `🕹️ High score : ${game.highScore.score} (${game.highScore.holderName || 'Record'})`;
+                    hsBadge.classList.remove('hidden');
+                } else {
+                    hsBadge.classList.add('hidden');
+                }
+            }
+
             const players = getSelectedPlayersList();
             const skPanel = document.getElementById('skull-king-panel');
             const simpleSection = document.getElementById('match-scores-section');
@@ -479,7 +635,10 @@
             } else {
                 skPanel.classList.add('hidden');
                 simpleSection.classList.toggle('hidden', players.length === 0);
-                document.getElementById('match-scores-inputs').innerHTML = players.map(p => `<div class="flex items-center justify-between gap-3 bg-cream border border-wood rounded-2xl px-4 py-2.5"><span class="font-semibold text-sm">${escapeHtml(p.emoji)} ${escapeHtml(p.name)}</span><input type="number" step="any" data-player-id="${p.id}" placeholder="Score" class="match-score-input w-28 bg-white border border-wood rounded-xl px-3 py-2 text-right font-bold text-sm"></div>`).join('');
+                document.getElementById('match-scores-inputs').innerHTML = players.map(p => {
+                    const prevVal = state.pendingScoreMap[p.id] ?? '';
+                    return `<div class="flex items-center justify-between gap-3 bg-cream border border-wood rounded-2xl px-4 py-2.5"><span class="font-semibold text-sm">${escapeHtml(p.emoji)} ${escapeHtml(p.name)}</span><input type="number" step="any" data-player-id="${p.id}" value="${escapeHtml(prevVal)}" placeholder="Score" class="match-score-input w-28 bg-white border border-wood rounded-xl px-3 py-2 text-right font-bold text-sm"></div>`;
+                }).join('');
             }
         }
 
@@ -551,21 +710,30 @@
             document.getElementById('fun-awards-grid').innerHTML = awards.map(([lbl, r, sub]) => `<div class="bg-white rounded-3xl p-4 border border-wood/70 card-shadow"><div class="text-[11px] font-extrabold text-ink/60">${lbl}</div><div class="font-display font-extrabold text-lg mt-1">${r ? `${escapeHtml(r.player.emoji)} ${escapeHtml(r.player.name)}` : '👻 Personne'}</div><div class="text-xs text-ink/70">${sub}</div></div>`).join('');
 
             document.getElementById('leaderboard-body').innerHTML = stats.map((r, i) => `<tr><td class="py-3 pr-2 font-bold">${i+1}</td><td class="py-3 px-2 font-bold">${escapeHtml(r.player.emoji)} ${escapeHtml(r.player.name)}</td><td class="py-3 px-2 text-center font-extrabold text-teal-dark">${r.wins}</td><td class="py-3 px-2 text-center text-teal">${r.teamWins}</td><td class="py-3 px-2 text-center text-coral">${r.losses}</td><td class="py-3 pl-2 text-right">${r.rate}%</td></tr>`).join('');
-            document.getElementById('players-list-grid').innerHTML = state.players.map(p => `<div class="bg-white rounded-3xl p-5 border border-wood/70 flex items-center justify-between"><div class="flex items-center gap-3"><span class="text-2xl">${escapeHtml(p.emoji)}</span><span class="font-display font-extrabold text-lg">${escapeHtml(p.name)}</span></div><button onclick="deletePlayer('${p.id}')" class="text-coral text-xs font-bold">Supprimer</button></div>`).join('');
-            document.getElementById('games-list-grid').innerHTML = state.games.map(g => `<div class="bg-white rounded-3xl p-5 border border-wood/70 space-y-2"><div class="flex justify-between"><h4 class="font-display font-extrabold text-lg">${escapeHtml(g.name)}</h4><span class="text-xs font-bold px-2 py-0.5 rounded-full bg-mustard-soft">${g.winCondition === 'low' ? 'Score bas' : 'Score haut'}</span></div><p class="text-sm text-ink/70">${escapeHtml(g.rules || '')}</p><button onclick="deleteGame('${g.id}')" class="text-coral text-xs font-bold">Supprimer</button></div>`).join('');
+            document.getElementById('players-list-grid').innerHTML = state.players.map(p => `<div class="bg-white rounded-3xl p-5 border border-wood/70 flex items-center justify-between"><div class="flex items-center gap-3"><span class="text-2xl">${escapeHtml(p.emoji)}</span><span class="font-display font-extrabold text-lg">${escapeHtml(p.name)}</span></div><div class="flex gap-3"><button onclick="editPlayer('${p.id}')" class="text-teal text-xs font-bold">Modifier</button><button onclick="deletePlayer('${p.id}')" class="text-coral text-xs font-bold">Supprimer</button></div></div>`).join('');
+            document.getElementById('games-list-grid').innerHTML = state.games.map(g => {
+                const hs = g.highScore && typeof g.highScore.score === 'number'
+                    ? `<div class="text-xs font-bold text-mustard-dark bg-mustard-soft/70 px-3 py-1.5 rounded-xl inline-block">🕹️ High score : ${g.highScore.score} (${escapeHtml(g.highScore.holderName || 'Record')})</div>`
+                    : '';
+                return `<div class="bg-white rounded-3xl p-5 border border-wood/70 space-y-2"><div class="flex justify-between"><h4 class="font-display font-extrabold text-lg">${escapeHtml(g.name)}</h4><span class="text-xs font-bold px-2 py-0.5 rounded-full bg-mustard-soft">${g.winCondition === 'low' ? 'Score bas' : 'Score haut'}</span></div><p class="text-sm text-ink/70">${escapeHtml(g.rules || '')}</p>${hs}<div class="flex gap-3 pt-1"><button onclick="editGame('${g.id}')" class="text-teal text-xs font-bold">Modifier</button><button onclick="deleteGame('${g.id}')" class="text-coral text-xs font-bold">Supprimer</button></div></div>`;
+            }).join('');
             document.getElementById('records-grid').innerHTML = state.games.map(g => {
-                const ms = state.matches.filter(m => m.gameId === g.id); if (!ms.length) return '';
-                const winLow = g.winCondition === 'low'; let best = null;
+                const ms = state.matches.filter(m => m.gameId === g.id);
+                const winLow = g.winCondition === 'low';
+                let best = null;
                 ms.forEach(m => (m.scores||[]).forEach(s => { if (!best || (winLow ? s.score < best.score : s.score > best.score)) best = s; }));
                 const pl = state.players.find(p => p.id === best?.playerId);
-                return `<div class="bg-white rounded-3xl p-5 border border-wood/70"><div class="text-xs font-bold text-ink/50">${escapeHtml(g.name)}</div><div class="mt-2 flex justify-between font-display font-extrabold text-lg"><span>${escapeHtml(pl?.emoji||'🏅')} ${escapeHtml(pl?.name||'')}</span><span class="text-coral">${best?.score ?? '-'}</span></div></div>`;
+                const hs = g.highScore && typeof g.highScore.score === 'number' ? g.highScore : null;
+                if (!best && !hs) return '';
+                const showHs = hs && (!best || (winLow ? hs.score <= best.score : hs.score >= best.score));
+                return `<div class="bg-white rounded-3xl p-5 border border-wood/70 space-y-1"><div class="flex items-center justify-between text-xs font-bold text-ink/50"><span>${escapeHtml(g.name)}</span>${showHs ? '<span class="px-2 py-0.5 rounded-full bg-mustard-soft text-mustard-dark">🕹️ High score</span>' : ''}</div><div class="mt-1 flex justify-between font-display font-extrabold text-lg"><span>${showHs ? `🏅 ${escapeHtml(hs.holderName || 'Record')}` : `${escapeHtml(pl?.emoji||'🏅')} ${escapeHtml(pl?.name||'')}`}</span><span class="text-coral">${showHs ? hs.score : best.score}</span></div></div>`;
             }).join('');
             document.getElementById('history-list').innerHTML = state.matches.slice(0, 15).map(m => {
                 const g = state.games.find(x => x.id === m.gameId);
                 const body = (m.mode === 'team' && Array.isArray(m.teams))
                     ? m.teams.map(t => `<strong>${escapeHtml(t.name)}</strong>: ${t.score}`).join(' · ')
                     : (m.scores||[]).map(s => `${escapeHtml(state.players.find(p=>p.id===s.playerId)?.name||'')} : <strong>${s.score}</strong>`).join(' · ');
-                return `<div class="flex items-center justify-between bg-cream/70 border border-wood/70 rounded-2xl p-4"><div><span class="font-display font-extrabold">${escapeHtml(g?.name||'Jeu')}</span> <span class="text-xs text-ink/50">${escapeHtml(m.date||'')}</span><div class="text-xs mt-1">${body}</div></div><button onclick="deleteMatch('${m.id}')" class="text-coral text-xs font-bold">Supprimer</button></div>`;
+                return `<div class="flex items-center justify-between gap-3 bg-cream/70 border border-wood/70 rounded-2xl p-4"><div><span class="font-display font-extrabold">${escapeHtml(g?.name||'Jeu')}</span> <span class="text-xs text-ink/50">${escapeHtml(m.date||'')}</span><div class="text-xs mt-1">${body}</div></div><div class="flex gap-3 shrink-0"><button onclick="editMatch('${m.id}')" class="text-teal text-xs font-bold">Modifier</button><button onclick="deleteMatch('${m.id}')" class="text-coral text-xs font-bold">Supprimer</button></div></div>`;
             }).join('');
 
             const active = stats.filter(s => s.wins > 0);
@@ -578,7 +746,20 @@
             lucide.createIcons();
         }
 
-        async function savePlayer() { const name = document.getElementById('player-name-input').value.trim(); if (!name) return showToast('Prénom requis', 'error'); await addDoc(collection(db, 'players'), { name, emoji: state.selectedEmoji, color: state.selectedColor, createdAt: Date.now() }); document.getElementById('player-name-input').value = ''; }
+        async function savePlayer() {
+            const name = document.getElementById('player-name-input').value.trim();
+            if (!name) return showToast('Prénom requis', 'error');
+            const editId = document.getElementById('edit-player-id').value;
+            const payload = { name, emoji: state.selectedEmoji, color: state.selectedColor };
+            if (editId) {
+                await updateDoc(doc(db, 'players', editId), payload);
+                showToast('Joueur mis à jour.');
+            } else {
+                await addDoc(collection(db, 'players'), { ...payload, createdAt: Date.now() });
+                showToast('Joueur ajouté.');
+            }
+            resetPlayerForm();
+        }
         async function deletePlayer(id) { await deleteDoc(doc(db, 'players', id)); }
         async function askAIForGameRules() {
             const gameName = document.getElementById('game-name-input').value.trim(); if (!gameName) return showToast('Nom du jeu requis', 'error');
@@ -589,92 +770,107 @@
                 if (data.rules) document.getElementById('game-rules-input').value = data.rules;
             } catch { showToast('Erreur IA', 'error'); }
         }
-        async function saveGame() { const name = document.getElementById('game-name-input').value.trim(); if (!name) return showToast('Nom requis', 'error'); await addDoc(collection(db, 'games'), { name, winCondition: document.getElementById('game-win-condition').value, rules: document.getElementById('game-rules-input').value.trim(), createdAt: Date.now() }); document.getElementById('game-name-input').value = ''; }
+        async function saveGame() {
+            const name = document.getElementById('game-name-input').value.trim();
+            if (!name) return showToast('Nom requis', 'error');
+            const editId = document.getElementById('edit-game-id').value;
+            const winCondition = document.getElementById('game-win-condition').value;
+            const rules = document.getElementById('game-rules-input').value.trim();
+            const hsVal = parseFloat(document.getElementById('game-highscore-input').value);
+            const hsHolder = document.getElementById('game-highscore-holder-input').value.trim();
+            const hsDate = document.getElementById('game-highscore-date-input').value || new Date().toISOString().slice(0, 10);
+            const highScore = !Number.isNaN(hsVal)
+                ? { score: hsVal, holderName: hsHolder || 'Record maison', date: hsDate, updatedAt: Date.now() }
+                : null;
+
+            const payload = { name, winCondition, rules, highScore };
+            if (editId) {
+                await updateDoc(doc(db, 'games', editId), payload);
+                showToast('Jeu mis à jour.');
+            } else {
+                await addDoc(collection(db, 'games'), { ...payload, createdAt: Date.now() });
+                showToast(`${name} ajouté !`);
+            }
+            resetGameForm();
+        }
         async function deleteGame(id) { await deleteDoc(doc(db, 'games', id)); }
         async function deleteMatch(id) { await deleteDoc(doc(db, 'matches', id)); }
 
-async function saveMatch() {
-    try {
-        const selectEl = document.getElementById('match-game-select');
-        const game = state.games.find(g => g.id === selectEl?.value);
-        const players = getSelectedPlayersList();
+        async function saveMatch() {
+            try {
+                const editId = document.getElementById('edit-match-id').value;
+                const existingMatch = editId ? state.matches.find(m => m.id === editId) : null;
+                const game = state.games.find(g => g.id === document.getElementById('match-game-select').value);
+                const players = getSelectedPlayersList();
+                if (!game) return showToast('Sélectionnez un jeu.', 'error');
+                if (state.matchMode === 'solo' && players.length < 1) return showToast('Sélectionnez au moins 1 joueur.', 'error');
+                if (state.matchMode === 'team' && players.length < 2) return showToast('Sélectionnez au moins 2 joueurs.', 'error');
 
-        if (!game) return showToast('Sélectionnez un jeu.', 'error');
-        if (players.length < 2) return showToast('Sélectionnez au moins 2 joueurs.', 'error');
+                const winLow = game.winCondition === 'low';
+                const date = document.getElementById('match-date').value || new Date().toISOString().slice(0, 10);
+                let payload = { gameId: game.id, date, createdAt: existingMatch?.createdAt || Date.now() };
+                let bestScore = null;
+                let bestPlayerId = null;
 
-        const winLow = game.winCondition === 'low';
-        const date = document.getElementById('match-date')?.value || new Date().toISOString().slice(0, 10);
-        let payload = { gameId: game.id, date, createdAt: Date.now() };
-
-        if (state.matchMode === 'team') {
-            const valid = (state.teams || [])
-                .filter(t => Array.isArray(t.playerIds) && t.playerIds.length > 0)
-                .map(t => ({ ...t, score: parseFloat(t.score) }));
-
-            if (valid.length < 2) return showToast('Assignez des joueurs à au moins 2 équipes.', 'error');
-            if (valid.some(t => Number.isNaN(t.score))) return showToast('Saisissez le score de chaque équipe.', 'error');
-
-            const sorted = [...valid].sort((a, b) => winLow ? a.score - b.score : b.score - a.score);
-            const winnerTeam = sorted[0];
-            const loserIds = valid.filter(t => t.id !== winnerTeam.id).flatMap(t => t.playerIds);
-
-            payload = {
-                ...payload,
-                mode: 'team',
-                teams: valid.map(t => ({
-                    id: t.id,
-                    name: (t.name || 'Équipe').trim(),
-                    color: t.color || '#1E6F73',
-                    playerIds: t.playerIds,
-                    score: t.score
-                })),
-                winnerTeamId: winnerTeam.id,
-                winnerId: winnerTeam.playerIds[0] || null,
-                winnerIds: winnerTeam.playerIds,
-                loserIds,
-                scores: valid.flatMap(t => t.playerIds.map(pid => ({ playerId: pid, score: t.score })))
-            };
-        } else {
-            let scores = [];
-            if (isSkullKingGame(game)) {
-                const { totals } = computeSkullKingTotals(players, state.skullKingGrid, SKULL_KING_ROUNDS);
-                scores = players.map(p => ({ playerId: p.id, score: Number(totals[p.id] ?? 0) }));
-            } else {
-                scores = Array.from(document.querySelectorAll('.match-score-input')).map(inp => ({
-                    playerId: inp.dataset.playerId,
-                    score: parseFloat(inp.value)
-                }));
-                if (scores.some(s => Number.isNaN(s.score))) {
-                    return showToast('Saisissez tous les scores.', 'error');
+                if (state.matchMode === 'team') {
+                    const valid = state.teams.filter(t => t.playerIds.length).map(t => ({ ...t, score: parseFloat(t.score) }));
+                    if (valid.length < 2 || valid.some(t => Number.isNaN(t.score))) return showToast('Équipes et scores requis', 'error');
+                    const sorted = [...valid].sort((a,b) => winLow ? a.score - b.score : b.score - a.score);
+                    payload = { ...payload, mode: 'team', teams: valid, winnerTeamId: sorted[0].id, winnerId: sorted[0].playerIds[0] || null, winnerIds: sorted[0].playerIds, loserIds: valid.filter(t => t.id !== sorted[0].id).flatMap(t => t.playerIds), scores: valid.flatMap(t => t.playerIds.map(pid => ({ playerId: pid, score: t.score }))) };
+                    bestScore = sorted[0].score;
+                    bestPlayerId = sorted[0].playerIds[0] || null;
+                } else {
+                    const sk = isSkullKingGame(game);
+                    let scores = sk
+                        ? players.map(p => ({ playerId: p.id, score: computeSkullKingTotals(players, state.skullKingGrid, SKULL_KING_ROUNDS).totals[p.id] ?? 0 }))
+                        : Array.from(document.querySelectorAll('.match-score-input')).map(i => ({ playerId: i.dataset.playerId, score: parseFloat(i.value) }));
+                    if (scores.some(s => Number.isNaN(s.score))) return showToast('Scores requis', 'error');
+                    const sorted = [...scores].sort((a,b) => winLow ? a.score - b.score : b.score - a.score);
+                    payload = {
+                        ...payload,
+                        mode: 'solo',
+                        scores,
+                        winnerId: sorted[0].playerId,
+                        winnerIds: [sorted[0].playerId],
+                        loserIds: sorted.slice(1).map(s => s.playerId),
+                        roundsGrid: sk ? state.skullKingGrid : null,
+                        roundBets: sk ? state.skullKingRoundBets : null
+                    };
+                    bestScore = sorted[0].score;
+                    bestPlayerId = sorted[0].playerId;
                 }
-            }
 
-            const sorted = [...scores].sort((a, b) => winLow ? a.score - b.score : b.score - a.score);
-            payload = {
-                ...payload,
-                mode: 'solo',
-                scores,
-                winnerId: sorted[0].playerId,
-                winnerIds: [sorted[0].playerId],
-                loserIds: sorted.slice(1).map(s => s.playerId),
-                roundsGrid: isSkullKingGame(game) ? state.skullKingGrid : null,
-                roundBets: isSkullKingGame(game) ? state.skullKingRoundBets : null
-            };
+                if (editId) {
+                    await updateDoc(doc(db, 'matches', editId), payload);
+                    showToast('Partie mise à jour.');
+                } else {
+                    await addDoc(collection(db, 'matches'), payload);
+                }
+
+                const currentHs = game.highScore?.score;
+                const beatsHs = typeof bestScore === 'number' && (
+                    currentHs === undefined || currentHs === null ||
+                    (winLow ? bestScore < currentHs : bestScore > currentHs)
+                );
+                if (beatsHs) {
+                    const holder = state.players.find(p => p.id === bestPlayerId);
+                    await updateDoc(doc(db, 'games', game.id), {
+                        highScore: { score: bestScore, playerId: bestPlayerId, holderName: holder?.name || 'Record maison', date, updatedAt: Date.now() }
+                    });
+                    showToast(`🕹️ Nouveau high score sur ${game.name} : ${bestScore} !`);
+                } else if (!editId) {
+                    showToast('Partie enregistrée !');
+                }
+
+                resetMatchForm();
+                switchTab('dashboard');
+            } catch (err) {
+                console.error(err);
+                showToast(`Erreur enregistrement : ${err?.code || err?.message || err}`, 'error');
+            }
         }
 
-        await addDoc(collection(db, 'matches'), payload);
-        state.selectedMatchPlayers.clear();
-        state.skullKingGrid = {};
-        state.skullKingRoundBets = {};
-        showToast('Partie enregistrée !');
-        switchTab('dashboard');
-    } catch (err) {
-        console.error('saveMatch error:', err);
-        showToast(`Erreur enregistrement : ${err?.code || err?.message || err}`, 'error');
-    }
-}
-
-        Object.assign(window, { switchTab, openNewMatch: () => switchTab('new-match'), onMatchGameChange,saveMatch, setMatchMode, addTeam, autoBalanceTeams, togglePlayerInTeam, updateTeamName, updateTeamScore, toggleMatchPlayer, resetSkullKingGrid, forceShowApp, askAIForGameRules, saveGame, deleteGame, savePlayer, deletePlayer, deleteMatch, selectEmoji, selectColor });
+        Object.assign(window, { switchTab, openNewMatch, cancelMatchEdit, onMatchGameChange, setMatchMode, addTeam, autoBalanceTeams, togglePlayerInTeam, updateTeamName, updateTeamScore, toggleMatchPlayer, resetSkullKingGrid, forceShowApp, askAIForGameRules, saveGame, editGame, resetGameForm, clearGameHighScoreInputs, deleteGame, savePlayer, editPlayer, resetPlayerForm, deletePlayer, saveMatch, editMatch, deleteMatch, selectEmoji, selectColor });
 
         renderPickers();
         switchTab('dashboard');
